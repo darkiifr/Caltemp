@@ -19,9 +19,33 @@ async function isPortableMode() {
     return portableModePromise;
 }
 
+// Crash-safe native storage (temp file + fsync + rename, `.bak` recovery).
+// Older native builds without these commands fall back to the fs plugin.
+let nativeDataFiles = true;
+let recoveredFiles = [];
+
+export function consumeRecoveredFiles() {
+    const files = recoveredFiles;
+    recoveredFiles = [];
+    return files;
+}
+
 async function readDataFile(fileName) {
     if (await isPortableMode()) {
         return invoke('read_portable_data_file', { fileName });
+    }
+
+    if (nativeDataFiles) {
+        try {
+            const result = await invoke('data_file_read', { fileName });
+            if (result?.recovered) recoveredFiles.push(fileName);
+            return result?.content ?? null;
+        } catch (error) {
+            if (!String(error).includes('not found') && !String(error).includes('non autorisé')) {
+                console.warn(`Native read failed for ${fileName}, using fs plugin:`, error);
+            }
+            nativeDataFiles = !String(error).includes('not found');
+        }
     }
 
     const fileExists = await exists(fileName, { baseDir: BaseDirectory.AppData });
@@ -33,6 +57,16 @@ async function writeDataFile(fileName, content) {
     if (await isPortableMode()) {
         await invoke('write_portable_data_file', { fileName, content });
         return;
+    }
+
+    if (nativeDataFiles) {
+        try {
+            await invoke('data_file_write', { fileName, content });
+            return;
+        } catch (error) {
+            console.warn(`Native write failed for ${fileName}, using fs plugin:`, error);
+            nativeDataFiles = !String(error).includes('not found');
+        }
     }
 
     await ensureDir();
