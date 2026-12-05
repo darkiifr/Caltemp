@@ -41,9 +41,10 @@ Legend: `[x]` done · `[~]` partial (see note) · `[ ]` not started
 - [x] Card-to-editor shared-element transition (View Transitions).
 - [x] Conflict detection, shown in the grid and in the Today view.
 - [x] Event editor: profile, travel time, CalDAV target, Escape to close.
-- [~] Moving one occurrence of a recurring event moves the whole series
-  (the user is told). Per-occurrence exceptions are not yet editable in
-  the grid.
+- [x] Recurring series: move, edit or delete a single occurrence (EXDATE +
+  detached event linked by `recurrenceOf`). Dragging moves the occurrence,
+  with a one-click "Toute la série"; the editor offers "Cette occurrence /
+  Toute la série". EXDATE round-trips through ICS export and CalDAV.
 
 ## 4. Today, briefing, timeline
 - [x] Continuous daily timeline, with free slots and the now line.
@@ -99,20 +100,45 @@ Legend: `[x]` done · `[~]` partial (see note) · `[ ]` not started
 - [x] Changes made by Dexter go into the history (source `dexter`) and
   can be undone.
 
-## 11. Remaining work
-- [~] Some legacy bodies still use the light-theme bridge classes
-  (`bg-white/5`, `text-gray-400`) and should move to semantic tokens:
-  `DayDetails`, `RemindersModal`, `MarketplacePanel`, the inside of some
-  Settings tabs, and the body of `EventModal`. They are readable in both
-  themes thanks to the bridge.
-- [ ] Not added on purpose: shadcn/ui, Animate UI, Motion Primitives and
-  GSAP. The existing Radix-style components and CSS/View Transitions
-  cover the needs without new startup-path dependencies; see `DESIGN.md`.
-- [~] Domain logic moved to Rust is limited to I/O, secrets and the
-  global shortcut. Scheduling and analytics stay in JS (fast enough for
-  calendars of this size, and covered by the tests).
-- [ ] The overhaul was checked visually in the browser with a mocked
-  Tauri layer, not yet in a real Tauri window on each OS.
+## 11. Design-system migration
+- [x] Every screen uses the semantic tokens (settings bodies, editor, day
+  details, reminders list, marketplace, gallery, import wizard, ICS
+  assistant, Dexter, map, pickers). The light-theme bridge for
+  `text-white`/`bg-white/*` stays only as a safety net for extension themes.
+
+## 12. Libraries
+- [x] Radix primitives with shadcn-style local components
+  (`src/components/ui/`), Motion (`framer-motion`) kept in lazy chunks, CSS
+  and View Transitions for the rest.
+- [x] GSAP not added: it is distributed under GreenSock's "standard
+  no-charge" license, not MIT/OSI, which the brief excludes.
+- [x] Animate UI / Motion Primitives not added: they are copy-in components
+  on top of Motion; nothing they offer is missing from the current set.
+
+## 13. Performance (measured on 5 000 events, 60 tasks)
+| Work | Before | After |
+|---|---|---|
+| ICS parse, 0.75 MB feed (5 900 events) | 2 149 ms | 141 ms |
+| Monthly analytics | 110 ms | 27 ms |
+| Weekly review | 86 ms | 35 ms |
+| Free windows, 14 days | 34 ms | 5 ms |
+| Planning 60 tasks | 34 ms | 7 ms |
+| Month view occurrence index | 8 ms | 6 ms |
+
+- [x] Rust offload decision: the remaining domain work costs less than
+  copying the events across IPC (≈ 15 ms for 5 000 events), so scheduling,
+  analytics and ICS parsing stay in JS. Rust owns what needs the OS: atomic
+  files, keychain, global shortcut, local model, Discord IPC.
+
+## 14. Verified in a real desktop window (Linux, WebKitGTK)
+- [x] Debug build run under Xvfb: shell, views, palette, analytics,
+  persistence with `.bak` copies.
+- [x] Quick capture end to end (global shortcut → floating window → event
+  in the main window). Fixed: the shortcut handler blocked on Linux.
+- [x] Fixed: Tauri JS packages out of step with the Rust crates (the CLI
+  refused to build), month cells hiding titles at the default window size.
+- [ ] Not run here: macOS and Windows windows (vibrancy/Mica, traffic
+  lights, keychain backends). CI builds them; a manual pass is advised.
 
 ## Verification (each phase)
 `pnpm lint` · `pnpm test` · `pnpm build` · `pnpm extensions:validate` ·

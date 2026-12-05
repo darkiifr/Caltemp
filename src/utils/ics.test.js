@@ -172,6 +172,17 @@ describe('ICS utilities', () => {
     expect(result[1]).toMatchObject({ uid: 'serie-1', externalId: 'serie-1#2026-06-15T08:00:00.000Z' });
   });
 
+  it('keeps each series to its own overrides when two share an instant', () => {
+    const series = (uid, title) => [
+      'BEGIN:VEVENT', `UID:${uid}`, 'DTSTART:20260601T080000Z', 'DTEND:20260601T090000Z', 'RRULE:FREQ=DAILY;COUNT=2', `SUMMARY:${title}`, 'END:VEVENT',
+      'BEGIN:VEVENT', `UID:${uid}`, 'RECURRENCE-ID:20260602T080000Z', 'DTSTART:20260602T100000Z', 'DTEND:20260602T110000Z', `SUMMARY:${title} déplacé`, 'END:VEVENT',
+    ];
+    const result = parseICS(calendar(...series('a', 'Alpha'), ...series('b', 'Bêta')), { now: '2026-06-01T00:00:00Z' });
+    const titles = result.map(event => event.title).sort();
+    expect(titles).toEqual(['Alpha', 'Alpha déplacé', 'Bêta', 'Bêta déplacé']);
+    expect(result.find(event => event.title === 'Alpha déplacé').uid).toBe('a');
+  });
+
   it('keeps simple open-ended rules native instead of expanding them', () => {
     const result = parseICS(calendar(
       'BEGIN:VEVENT',
