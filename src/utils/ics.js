@@ -1,42 +1,11 @@
 import ICAL from 'ical.js';
 
-// Utility to generate ICS file content
+import { eventsToICalendar } from './icsWriter';
+
+// RFC 5545 export (escaping, folding, durations, all-day, RRULE, alarms).
 export function generateICS(events) {
     if (!events || events.length === 0) return '';
-
-    const formatDate = (dateStr) => {
-        // ICS date format: YYYYMMDDTHHmmssZ
-        const d = new Date(dateStr);
-        return d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
-    };
-
-    let icsContent = [
-        'BEGIN:VCALENDAR',
-        'VERSION:2.0',
-        'PRODID:-//Caltemp//EN',
-        'CALSCALE:GREGORIAN',
-        'METHOD:PUBLISH'
-    ];
-
-    events.forEach(event => {
-        const start = formatDate(event.date); // Assuming date includes time or is handled
-        // For simplicity, assuming 1 hour duration if not specified, or just all day if no time
-        const eventDate = new Date(event.date);
-        const end = formatDate(new Date(eventDate.getTime() + 60 * 60 * 1000).toISOString()); // Default 1h
-
-        icsContent.push('BEGIN:VEVENT');
-        icsContent.push(`UID:${event.id || Date.now()}@caltemp`);
-        icsContent.push(`DTSTAMP:${formatDate(new Date().toISOString())}`);
-        icsContent.push(`DTSTART:${start}`);
-        icsContent.push(`DTEND:${end}`);
-        icsContent.push(`SUMMARY:${event.title}`);
-        if(event.description) icsContent.push(`DESCRIPTION:${event.description}`);
-        icsContent.push('END:VEVENT');
-    });
-
-    icsContent.push('END:VCALENDAR');
-
-    return icsContent.join('\r\n');
+    return eventsToICalendar(events, { method: 'PUBLISH' });
 }
 
 const DAY_MS = 86400000;
