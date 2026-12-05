@@ -10,6 +10,22 @@ export const DEFAULT_CATEGORY_LEGEND = {
 import { normalizeIcsSources } from './icsSources';
 import { normalizeAiUsageStats } from './aiUsage';
 import { DEFAULT_LOCAL_AI_SETTINGS, normalizeLocalAiSettings } from './localAiSettings';
+import { DEFAULT_PROFILES, normalizeProfiles } from './profiles';
+import { DEFAULT_TRAVEL_SETTINGS, normalizeTravelSettings } from './travelSettings';
+import { DEFAULT_FOCUS_SETTINGS, normalizeFocusSettings } from './focus';
+import { normalizeCaldavAccounts } from './caldavAccounts';
+
+export const DEFAULT_WORK_HOURS = { start: '09:00', end: '18:00', days: [1, 2, 3, 4, 5] };
+
+function normalizeWorkHours(value = {}) {
+  const time = (input, fallback) => (/^\d{2}:\d{2}$/.test(String(input || '')) ? input : fallback);
+  const days = Array.isArray(value?.days) ? value.days.filter(day => Number.isInteger(day) && day >= 0 && day <= 6) : null;
+  return {
+    start: time(value?.start, DEFAULT_WORK_HOURS.start),
+    end: time(value?.end, DEFAULT_WORK_HOURS.end),
+    days: days && days.length ? days : DEFAULT_WORK_HOURS.days,
+  };
+}
 
 export const DEFAULT_SETTINGS = {
   theme: 'dark',
@@ -42,6 +58,17 @@ export const DEFAULT_SETTINGS = {
   },
   aiUsageStats: normalizeAiUsageStats(),
   localAi: DEFAULT_LOCAL_AI_SETTINGS,
+  // 'dark' | 'light' | 'system'
+  themeMode: 'dark',
+  reduceMotion: 'system',
+  profiles: DEFAULT_PROFILES,
+  activeProfile: 'all',
+  travel: DEFAULT_TRAVEL_SETTINGS,
+  focus: DEFAULT_FOCUS_SETTINGS,
+  workHours: DEFAULT_WORK_HOURS,
+  dailyBriefing: true,
+  quickCaptureShortcut: 'CommandOrControl+Shift+Space',
+  caldavAccounts: [],
 };
 
 const CATEGORY_KEYWORDS = [
@@ -83,6 +110,14 @@ export function normalizeSettings(settings = {}) {
     themes: safeSettings.themes || [],
     aiUsageStats: normalizeAiUsageStats(safeSettings.aiUsageStats),
     localAi: normalizeLocalAiSettings(safeSettings.localAi),
+    themeMode: ['dark', 'light', 'system'].includes(safeSettings.themeMode) ? safeSettings.themeMode : DEFAULT_SETTINGS.themeMode,
+    reduceMotion: ['system', 'always', 'never'].includes(safeSettings.reduceMotion) ? safeSettings.reduceMotion : 'system',
+    profiles: normalizeProfiles(safeSettings.profiles),
+    activeProfile: typeof safeSettings.activeProfile === 'string' ? safeSettings.activeProfile : 'all',
+    travel: normalizeTravelSettings(safeSettings.travel),
+    focus: normalizeFocusSettings(safeSettings.focus),
+    workHours: normalizeWorkHours(safeSettings.workHours),
+    caldavAccounts: normalizeCaldavAccounts(safeSettings.caldavAccounts),
     soundConfig: {
       ...DEFAULT_SETTINGS.soundConfig,
       ...(safeSettings.soundConfig || {}),
@@ -138,6 +173,11 @@ export function normalizeEvent(event = {}, settings = {}) {
     alarms: Array.isArray(event.alarms) ? event.alarms : [],
     geo: normalizeGeo(event.geo),
     localOverrides: Array.isArray(event.localOverrides) ? event.localOverrides : [],
+    profile: typeof event.profile === 'string' && event.profile ? event.profile : null,
+    travelMinutes: Number.isFinite(Number(event.travelMinutes)) && Number(event.travelMinutes) > 0 ? Math.round(Number(event.travelMinutes)) : null,
+    taskId: event.taskId || null,
+    kind: event.kind || null,
+    ...(event.caldav && typeof event.caldav === 'object' && { caldav: event.caldav }),
   };
 }
 
