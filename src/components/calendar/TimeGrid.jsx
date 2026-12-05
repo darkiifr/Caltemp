@@ -50,6 +50,8 @@ const EventBlock = memo(function EventBlock({
       role="button"
       tabIndex={0}
       aria-label={`${event.title}, ${time}${conflict ? ', en conflit' : ''}`}
+      data-event-id={event.id}
+      data-start={new Date(event.date).getTime()}
       data-selected={selected || undefined}
       data-conflict={conflict || undefined}
       data-dragging={dragging || undefined}
@@ -256,7 +258,15 @@ function TimeGrid({
     let target = atMinutes(base, startMin);
     if (key === 'ArrowLeft') target = new Date(target.getTime() - 86400000);
     if (key === 'ArrowRight') target = new Date(target.getTime() + 86400000);
-    onMove?.(item.event, target, duration);
+    // Keep keyboard focus on the moved block: it re-mounts at its new time, and a
+    // moved occurrence of a series even becomes a new event.
+    Promise.resolve(onMove?.(item.event, target, duration)).then((movedId) => {
+      requestAnimationFrame(() => {
+        const id = typeof movedId === 'string' ? movedId : item.event.id;
+        const blocks = [...(scrollRef.current?.querySelectorAll('[data-event-id]') || [])].filter(node => node.dataset.eventId === id);
+        (blocks.find(node => Number(node.dataset.start) === target.getTime()) || blocks[0])?.focus();
+      });
+    }).catch(() => {});
   }, [columns, days, onMove]);
 
   const [workStart, workEnd] = useMemo(() => {

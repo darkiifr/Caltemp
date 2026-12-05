@@ -74,7 +74,14 @@ export function eventToVEventLines(event, { now = new Date() } = {}) {
   if (event.transparency) lines.push(`TRANSP:${String(event.transparency).toUpperCase()}`);
   const categories = (event.sourceCategories?.length ? event.sourceCategories : [event.category]).filter(Boolean);
   if (categories.length) lines.push(`CATEGORIES:${categories.map(escapeText).join(',')}`);
-  if (RRULES[event.recurrence]) lines.push(`RRULE:${RRULES[event.recurrence]}`);
+  if (RRULES[event.recurrence]) {
+    lines.push(`RRULE:${RRULES[event.recurrence]}`);
+    for (const time of event.exdates || []) {
+      const excluded = new Date(time);
+      if (Number.isNaN(excluded.getTime())) continue;
+      lines.push(event.allDay ? `EXDATE;VALUE=DATE:${dateStamp(excluded)}` : `EXDATE:${utcStamp(excluded)}`);
+    }
+  }
   if (Number.isFinite(event.sequence)) lines.push(`SEQUENCE:${event.sequence}`);
   lines.push(`LAST-MODIFIED:${utcStamp(now)}`);
   if (event.reminder) {
@@ -92,7 +99,7 @@ export function eventsToICalendar(events = [], { now = new Date(), method = '' }
   return `${lines.map(foldLine).join('\r\n')}\r\n`;
 }
 
-const MANAGED_PROPERTIES = ['dtstart', 'dtend', 'duration', 'summary', 'description', 'location', 'geo', 'url', 'status', 'transp', 'rrule', 'last-modified', 'dtstamp', 'categories', 'sequence'];
+const MANAGED_PROPERTIES = ['dtstart', 'dtend', 'duration', 'summary', 'description', 'location', 'geo', 'url', 'status', 'transp', 'rrule', 'exdate', 'last-modified', 'dtstamp', 'categories', 'sequence'];
 
 /**
  * Updates the VEVENT of an existing iCalendar object with the event's fields,
