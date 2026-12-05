@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useEffect } from 'react';
-import { X, Monitor, Cpu, Info, Check, RefreshCw, Layout, Download, Upload, Coffee, Image as ImageIcon, Search, Tags, ListChecks, Link as LinkIcon, Puzzle, Palette, Type, Sparkles, CalendarDays, ShieldCheck, ExternalLink, Github, PackageCheck } from 'lucide-react';
+import { Briefcase, CloudCog, X, Monitor, Cpu, Info, Check, RefreshCw, Layout, Download, Upload, Coffee, Image as ImageIcon, Search, Tags, ListChecks, Link as LinkIcon, Puzzle, Palette, Type, Sparkles, CalendarDays, ShieldCheck, ExternalLink, Github, PackageCheck } from 'lucide-react';
 import { getVersion } from '@tauri-apps/plugin-app';
 import { check } from '@tauri-apps/plugin-updater';
 import { relaunch } from '@tauri-apps/plugin-process';
@@ -25,6 +25,8 @@ import { isHttpsImageUrl, resolveBackgroundImageUrl } from '../utils/background'
 import { getCompatibleWindowEffect, isWindowEffectSupported, WINDOW_EFFECTS } from '../utils/windowEffects';
 import { isAiConfigured } from '../services/ai';
 import LocalModelSetup from './LocalModelSetup';
+import WorkspaceSettings from './settings/WorkspaceSettings';
+import CaldavSettings from './settings/CaldavSettings';
 import { LOCAL_AI_CTX_CHOICES, LOCAL_AI_IDLE_TIMEOUT_CHOICES, normalizeLocalAiSettings, stopLocalServer, uninstallLocalAi } from '../services/localAi';
 import { getMostUsedAiModel, normalizeAiUsageStats } from '../domain/aiUsage';
 import { enrichUpdateWithGithubReleaseNotes } from '../domain/updateReleaseNotes';
@@ -63,6 +65,13 @@ export default function SettingsModal({
     onToggleIcsSource,
     onRemoveIcsSource,
     onLocalAiChange,
+    caldavAccounts = [],
+    caldavFetcher,
+    onCaldavAdd,
+    onCaldavUpdate,
+    onCaldavRemove,
+    onCaldavSync,
+    geocode,
 }) {
     const [activeTab, setActiveTab] = useState('general');
     const [appVersion, setAppVersion] = useState('Unknown');
@@ -739,6 +748,8 @@ export default function SettingsModal({
 
     const tabs = [
         { id: 'general', label: 'Général', icon: Monitor },
+        { id: 'workspace', label: 'Organisation', icon: Briefcase },
+        { id: 'caldav', label: 'Comptes CalDAV', icon: CloudCog },
         { id: 'appearance', label: 'Apparence', icon: Layout },
         { id: 'productivity', label: 'Productivité', icon: ListChecks },
         { id: 'sounds', label: 'Sons', icon: Volume2 },
@@ -750,34 +761,35 @@ export default function SettingsModal({
 
     return (
         <>
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm animate-in fade-in duration-200 p-4">
-                <div className="bg-[#1e1e1e] w-full max-w-[800px] h-full max-h-[600px] rounded-2xl shadow-2xl border border-white/10 flex overflow-hidden animate-control-panel">
+            <div className="ct-scrim ct-fade fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Paramètres">
+                <div className="ct-sheet ct-rise flex h-full max-h-[680px] w-full max-w-[920px] overflow-hidden rounded-[14px]">
 
                     {/* Sidebar */}
-                    <div className="w-64 bg-[#252525] border-r border-white/5 p-4 flex flex-col gap-2">
-                        <h2 className="text-xl font-bold text-white px-4 mb-6 mt-2">Paramètres</h2>
+                    <div className="flex w-56 flex-col gap-0.5 border-r border-line bg-panel p-3">
+                        <h2 className="mb-3 mt-1 px-2.5 text-[15px] font-semibold text-fg">Paramètres</h2>
                         {tabs.map(tab => (
                             <button
                                 key={tab.id}
                                 onClick={() => setActiveTab(tab.id)}
-                                className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 ${activeTab === tab.id ? 'bg-blue-600 text-white shadow-lg shadow-blue-900/20' : 'text-gray-400 hover:text-white hover:bg-white/5'}`}
+                                aria-current={activeTab === tab.id ? 'page' : undefined}
+                                className={`ct-row flex h-8 items-center gap-2.5 px-2.5 text-[13px] font-medium ${activeTab === tab.id ? 'text-fg' : 'text-fg-muted hover:text-fg'}`}
                             >
-                                <tab.icon className="w-4 h-4 shrink-0" />
+                                <tab.icon className="h-[15px] w-[15px] shrink-0 text-fg-subtle" />
                                 {tab.label}
                             </button>
                         ))}
 
-                        <div className="mt-auto pt-4 border-t border-white/5">
+                        <div className="mt-auto border-t border-line pt-3">
                             <button
                                 onClick={() => openLink('https://ko-fi.com/darkiifr')}
-                                className="w-full flex items-center gap-3 p-3 bg-gradient-to-r from-[#29abe0]/10 to-[#ff5f5f]/10 border border-white/5 hover:border-white/20 hover:brightness-110 rounded-xl transition-all group"
+                                className="ct-row group flex w-full items-center gap-2.5 p-2"
                             >
-                                <div className="p-2 bg-[#FF5E5B]/20 text-[#FF5E5B] group-hover:text-white group-hover:bg-[#FF5E5B] rounded-lg transition-colors">
+                                <div className="rounded-[7px] bg-ember-soft p-1.5 text-ember">
                                     <Coffee className="w-4 h-4" />
                                 </div>
                                 <div className="text-left">
-                                    <div className="font-medium text-white text-sm">Soutenir le projet</div>
-                                    <div className="text-xs text-gray-400">Offrez-moi un café !</div>
+                                    <div className="text-[12.5px] font-medium text-fg">Soutenir le projet</div>
+                                    <div className="text-[11.5px] text-fg-subtle">Offrez-moi un café</div>
                                 </div>
                             </button>
                         </div>
@@ -786,18 +798,19 @@ export default function SettingsModal({
                     {/* Content */}
                     <div className="flex-1 flex flex-col min-w-0">
                         {/* Header */}
-                        <div className="h-16 border-b border-white/5 flex items-center justify-between px-8 shrink-0">
-                            <h3 className="text-lg font-semibold text-white">{tabs.find(t => t.id === activeTab)?.label}</h3>
+                        <div className="flex h-14 shrink-0 items-center justify-between border-b border-line px-6">
+                            <h3 className="text-[15px] font-semibold text-fg">{tabs.find(t => t.id === activeTab)?.label}</h3>
                             <button
                                 onClick={onClose}
-                                className="p-2 text-gray-400 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
+                                aria-label="Fermer"
+                                className="rounded-[7px] p-1.5 text-fg-subtle transition-colors hover:bg-hover hover:text-fg"
                             >
                                 <X className="w-5 h-5" />
                             </button>
                         </div>
 
                         {/* Scrollable Body */}
-                        <div className="flex-1 overflow-y-auto p-8 custom-scrollbar">
+                        <div className="ct-scroll flex-1 overflow-y-auto bg-bg px-6 py-5">
 
                             {/* --- GENERAL --- */}
                             {activeTab === 'general' && (
@@ -810,7 +823,7 @@ export default function SettingsModal({
                                                 <div className="font-medium text-white">Démarrage automatique</div>
                                                 <div className="text-sm text-gray-400">Lancer Caltemp au démarrage de {displayOsName}</div>
                                             </div>
-                                            <div className={`w-12 h-6 rounded-full transition-colors relative ${localSettings.autoStart ? 'bg-blue-600' : 'bg-gray-600'}`} onClick={() => handleChange('autoStart', !localSettings.autoStart)}>
+                                            <div className={`w-12 h-6 rounded-full transition-colors relative ${localSettings.autoStart ? 'bg-ember' : 'bg-surface-3'}`} onClick={() => handleChange('autoStart', !localSettings.autoStart)}>
                                                 <div className={`absolute top-1 w-4 h-4 bg-white rounded-full transition-transform ${localSettings.autoStart ? 'left-7' : 'left-1'}`} />
                                             </div>
                                         </label>
@@ -820,7 +833,7 @@ export default function SettingsModal({
                                                 <div className="font-medium text-white">Notifications</div>
                                                 <div className="text-sm text-gray-400">Recevoir des rappels pour les événements</div>
                                             </div>
-                                            <div className={`w-12 h-6 rounded-full transition-colors relative ${localSettings.notifications ? 'bg-blue-600' : 'bg-gray-600'}`} onClick={() => handleChange('notifications', !localSettings.notifications)}>
+                                            <div className={`w-12 h-6 rounded-full transition-colors relative ${localSettings.notifications ? 'bg-ember' : 'bg-surface-3'}`} onClick={() => handleChange('notifications', !localSettings.notifications)}>
                                                 <div className={`absolute top-1 w-4 h-4 bg-white rounded-full transition-transform ${localSettings.notifications ? 'left-7' : 'left-1'}`} />
                                             </div>
                                         </label>
@@ -855,7 +868,7 @@ export default function SettingsModal({
                                                     onClick={onOpenImportWizard || handleImportICS}
                                                     className="flex-1 flex items-center gap-3 p-4 bg-white/5 hover:bg-white/10 rounded-xl transition-all group"
                                                  >
-                                                    <div className="p-2 bg-blue-500/20 text-blue-400 group-hover:bg-blue-500 group-hover:text-white rounded-lg transition-colors">
+                                                    <div className="p-2 bg-ember-soft text-ember group-hover:bg-ember group-hover:text-ember-fg rounded-lg transition-colors">
                                                         <Upload size={20} />
                                                     </div>
                                                     <div className="text-left">
@@ -871,7 +884,7 @@ export default function SettingsModal({
                                                 <div className="font-medium text-white">Afficher les fêtes</div>
                                                 <div className="text-sm text-gray-400">Afficher les jours fériés sur le calendrier</div>
                                             </div>
-                                            <div className={`w-12 h-6 rounded-full transition-colors relative ${localSettings.showHolidays !== false ? 'bg-blue-600' : 'bg-gray-600'}`} onClick={() => handleChange('showHolidays', localSettings.showHolidays === false)}>
+                                            <div className={`w-12 h-6 rounded-full transition-colors relative ${localSettings.showHolidays !== false ? 'bg-ember' : 'bg-surface-3'}`} onClick={() => handleChange('showHolidays', localSettings.showHolidays === false)}>
                                                 <div className={`absolute top-1 w-4 h-4 bg-white rounded-full transition-transform ${localSettings.showHolidays !== false ? 'left-7' : 'left-1'}`} />
                                             </div>
                                         </label>
@@ -881,12 +894,33 @@ export default function SettingsModal({
                                                 <div className="font-medium text-white">Afficher les prénoms</div>
                                                 <div className="text-sm text-gray-400">Afficher la fête du jour sur le calendrier</div>
                                             </div>
-                                            <div className={`w-12 h-6 rounded-full transition-colors relative ${localSettings.showNamedays !== false ? 'bg-blue-600' : 'bg-gray-600'}`} onClick={() => handleChange('showNamedays', localSettings.showNamedays === false)}>
+                                            <div className={`w-12 h-6 rounded-full transition-colors relative ${localSettings.showNamedays !== false ? 'bg-ember' : 'bg-surface-3'}`} onClick={() => handleChange('showNamedays', localSettings.showNamedays === false)}>
                                                 <div className={`absolute top-1 w-4 h-4 bg-white rounded-full transition-transform ${localSettings.showNamedays !== false ? 'left-7' : 'left-1'}`} />
                                             </div>
                                         </label>
                                     </div>
                                 </div>
+                            )}
+
+                            {activeTab === 'workspace' && (
+                                <WorkspaceSettings
+                                    settings={localSettings}
+                                    onChange={handleChange}
+                                    categoryLegend={localSettings.categoryLegend || DEFAULT_CATEGORY_LEGEND}
+                                    geocode={geocode}
+                                />
+                            )}
+
+                            {activeTab === 'caldav' && (
+                                <CaldavSettings
+                                    accounts={caldavAccounts}
+                                    profiles={localSettings.profiles || []}
+                                    fetcher={caldavFetcher}
+                                    onAdd={onCaldavAdd}
+                                    onUpdate={onCaldavUpdate}
+                                    onRemove={onCaldavRemove}
+                                    onSync={onCaldavSync}
+                                />
                             )}
 
                             {/* --- APPEARANCE --- */}
@@ -905,7 +939,7 @@ export default function SettingsModal({
                                             </div>
                                         </div>
 
-                                        <div className="mt-4 overflow-hidden rounded-lg border border-white/10 bg-[#121212]">
+                                        <div className="mt-4 overflow-hidden rounded-lg border border-white/10 bg-canvas">
                                             <div className="flex h-9 items-center justify-between border-b border-white/10 bg-white/[0.04] px-3">
                                                 {localSettings.titlebarStyle === 'macos' ? (
                                                     <div className="flex gap-1.5">
@@ -931,12 +965,12 @@ export default function SettingsModal({
                                                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(56,189,248,0.35),transparent_28%),radial-gradient(circle_at_82%_28%,rgba(168,85,247,0.25),transparent_24%),linear-gradient(135deg,#202020,#0b0b0b)]" />
                                                 <div className={`relative grid gap-3 rounded-lg border border-white/10 p-4 md:grid-cols-[1fr_120px] ${
                                                     activeEffectValue === 'none'
-                                                        ? 'bg-[#171717]'
+                                                        ? 'bg-panel'
                                                         : activeEffectValue === 'blur'
-                                                            ? 'bg-[#171717]/70 backdrop-blur-md'
+                                                            ? 'bg-panel/70 backdrop-blur-md'
                                                             : activeEffectValue === 'acrylic'
-                                                                ? 'bg-[#171717]/65 backdrop-blur-xl shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)]'
-                                                                : 'bg-[#171717]/82 backdrop-saturate-150'
+                                                                ? 'bg-panel/65 backdrop-blur-xl shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)]'
+                                                                : 'bg-panel/82 backdrop-saturate-150'
                                                 }`}>
                                                     <div>
                                                         <div className="text-sm font-semibold text-white">Mardi 16 juin</div>
@@ -1166,7 +1200,7 @@ export default function SettingsModal({
                                                             type="button"
                                                             onClick={() => handleSelectSound(sound.id)}
                                                             disabled={!isTauriRuntime}
-                                                            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-blue-500/10 px-2 text-xs font-medium text-blue-100 transition-colors hover:bg-blue-500/20 disabled:cursor-not-allowed disabled:opacity-40"
+                                                            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-ember-soft px-2 text-xs font-medium text-fg transition-colors hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
                                                         >
                                                             <Upload size={13} />
                                                             Choisir
@@ -1190,10 +1224,10 @@ export default function SettingsModal({
                             {/* --- AI --- */}
                             {activeTab === 'ai' && (
                                 <div className="space-y-6">
-                                    <div className="rounded-xl border border-white/10 bg-[#202020] p-6">
+                                    <div className="rounded-xl border border-white/10 bg-surface p-6">
                                         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
                                             <div className="flex min-w-0 gap-4">
-                                                <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-lg ${localSettings.aiEnabled !== false ? 'bg-blue-500/15 text-blue-100' : 'bg-white/5 text-gray-400'}`}>
+                                                <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-lg ${localSettings.aiEnabled !== false ? 'bg-ember-soft text-ember' : 'bg-white/5 text-gray-400'}`}>
                                                     <Cpu size={22} />
                                                 </div>
                                                 <div className="min-w-0">
@@ -1211,7 +1245,7 @@ export default function SettingsModal({
                                             <button
                                                 type="button"
                                                 onClick={() => handleChange('aiEnabled', localSettings.aiEnabled === false)}
-                                                className={`inline-flex h-11 shrink-0 items-center justify-center rounded-lg px-5 text-sm font-medium transition-colors ${localSettings.aiEnabled !== false ? 'bg-blue-600 text-white hover:bg-blue-500' : 'bg-white/10 text-gray-300 hover:bg-white/15'}`}
+                                                className={`inline-flex h-11 shrink-0 items-center justify-center rounded-lg px-5 text-sm font-medium transition-colors ${localSettings.aiEnabled !== false ? 'bg-ember text-ember-fg hover:brightness-110' : 'bg-white/10 text-gray-300 hover:bg-white/15'}`}
                                             >
                                                 {localSettings.aiEnabled !== false ? 'Dexter actif' : 'Dexter coupé'}
                                             </button>
@@ -1239,7 +1273,7 @@ export default function SettingsModal({
                                             <label className="block">
                                                 <span className="text-sm font-medium text-white">Libérer la mémoire après</span>
                                                 <select
-                                                    className="mt-2 h-10 w-full rounded-lg border border-white/10 bg-[#181818] px-3 text-sm text-white"
+                                                    className="mt-2 h-10 w-full rounded-lg border border-white/10 bg-panel px-3 text-sm text-white"
                                                     value={normalizeLocalAiSettings(localSettings.localAi).idleTimeoutMinutes}
                                                     onChange={(event) => handleChange('localAi', { ...normalizeLocalAiSettings(localSettings.localAi), idleTimeoutMinutes: Number(event.target.value) })}
                                                 >
@@ -1251,7 +1285,7 @@ export default function SettingsModal({
                                             <label className="block">
                                                 <span className="text-sm font-medium text-white">Cœurs processeur</span>
                                                 <select
-                                                    className="mt-2 h-10 w-full rounded-lg border border-white/10 bg-[#181818] px-3 text-sm text-white"
+                                                    className="mt-2 h-10 w-full rounded-lg border border-white/10 bg-panel px-3 text-sm text-white"
                                                     value={normalizeLocalAiSettings(localSettings.localAi).threads}
                                                     onChange={(event) => handleChange('localAi', { ...normalizeLocalAiSettings(localSettings.localAi), threads: Number(event.target.value) })}
                                                 >
@@ -1264,7 +1298,7 @@ export default function SettingsModal({
                                             <label className="block">
                                                 <span className="text-sm font-medium text-white">Mémoire de conversation</span>
                                                 <select
-                                                    className="mt-2 h-10 w-full rounded-lg border border-white/10 bg-[#181818] px-3 text-sm text-white"
+                                                    className="mt-2 h-10 w-full rounded-lg border border-white/10 bg-panel px-3 text-sm text-white"
                                                     value={normalizeLocalAiSettings(localSettings.localAi).ctxSize}
                                                     onChange={(event) => handleChange('localAi', { ...normalizeLocalAiSettings(localSettings.localAi), ctxSize: Number(event.target.value) })}
                                                 >
@@ -1317,7 +1351,7 @@ export default function SettingsModal({
                                                 ['Entrée', formatUsageNumber(aiUsageStats.promptTokens), 'tokens prompt'],
                                                 ['Sortie', formatUsageNumber(aiUsageStats.completionTokens), 'tokens réponse'],
                                             ].map(([label, value, helper]) => (
-                                                <div key={label} className="rounded-lg border border-white/10 bg-[#181818] px-4 py-3">
+                                                <div key={label} className="rounded-lg border border-white/10 bg-panel px-4 py-3">
                                                     <div className="text-xs font-medium uppercase tracking-wider text-gray-500">{label}</div>
                                                     <div className="mt-2 text-2xl font-semibold text-white">{value}</div>
                                                     <div className="mt-1 text-xs text-gray-500">{helper}</div>
@@ -1326,7 +1360,7 @@ export default function SettingsModal({
                                         </div>
 
                                         <div className="mt-5 grid gap-4 xl:grid-cols-[minmax(0,1fr)_240px]">
-                                            <div className="rounded-lg border border-white/10 bg-[#181818] p-4">
+                                            <div className="rounded-lg border border-white/10 bg-panel p-4">
                                                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                                                     <div className="min-w-0">
                                                         <div className="text-sm font-medium text-white">Modèle le plus utilisé</div>
@@ -1349,7 +1383,7 @@ export default function SettingsModal({
                                                 </div>
                                             </div>
 
-                                            <div className="rounded-lg border border-white/10 bg-[#181818] p-4">
+                                            <div className="rounded-lg border border-white/10 bg-panel p-4">
                                                 <div className="text-sm font-medium text-white">Exécution</div>
                                                 <div className="mt-2 font-mono text-sm text-gray-200">llama.cpp · 127.0.0.1</div>
                                                 <div className="mt-4 text-xs leading-5 text-gray-500">
@@ -1378,7 +1412,7 @@ export default function SettingsModal({
                             {activeTab === 'background' && (
                                 <div className="space-y-5">
                                     <div className="overflow-hidden rounded-lg border border-white/10 bg-white/[0.04]">
-                                        <div className="relative aspect-[16/7] bg-[#111]">
+                                        <div className="relative aspect-[16/7] bg-canvas">
                                             {backgroundPreviewUrl ? (
                                                 <img
                                                     src={backgroundPreviewUrl}
@@ -1599,7 +1633,7 @@ export default function SettingsModal({
                                             <button
                                                 type="button"
                                                 onClick={handleAddCategory}
-                                                className="h-10 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm"
+                                                className="h-10 px-3 rounded-xl bg-ember text-ember-fg hover:brightness-110 text-sm"
                                             >
                                                 Ajouter
                                             </button>
@@ -1634,7 +1668,7 @@ export default function SettingsModal({
                                                     onChange={(e) => setNewRoutine(prev => ({ ...prev, durationMinutes: e.target.value }))}
                                                     className="min-w-0 bg-black/20 border border-white/10 rounded-xl px-3 py-2 text-white"
                                                 />
-                                                <button onClick={handleAddRoutine} className="h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-sm text-white">Ajouter</button>
+                                                <button onClick={handleAddRoutine} className="h-10 px-4 rounded-xl bg-ember hover:brightness-110 text-sm text-ember-fg">Ajouter</button>
                                             </div>
                                         </div>
                                         {(localSettings.routines || []).length === 0 ? (
@@ -1690,7 +1724,7 @@ export default function SettingsModal({
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => handleImportIcsUrl(source)}
-                                                                    className="rounded-md bg-blue-500/10 px-2 py-1 text-[11px] font-medium text-blue-200 hover:bg-blue-500/20"
+                                                                    className="rounded-md bg-ember-soft px-2 py-1 text-[11px] font-medium text-fg hover:brightness-110"
                                                                 >
                                                                     Copier
                                                                 </button>
@@ -1782,7 +1816,7 @@ export default function SettingsModal({
                                                 placeholder="https://.../calendar.ics"
                                                 className="min-w-0 bg-black/20 border border-white/10 rounded-lg px-2.5 py-2 text-sm text-white placeholder-white/30"
                                             />
-                                            <button type="button" onClick={handleAddIcsSource} className="h-10 px-3 rounded-lg bg-blue-600 hover:bg-blue-500 text-sm text-white">Ajouter</button>
+                                            <button type="button" onClick={handleAddIcsSource} className="h-10 px-3 rounded-lg bg-ember hover:brightness-110 text-sm text-ember-fg">Ajouter</button>
                                         </div>
                                     </div>
 
@@ -1797,7 +1831,7 @@ export default function SettingsModal({
                             {activeTab === 'about' && (
                                 <div className="space-y-5">
                                     <div className="overflow-hidden rounded-lg border border-white/10 bg-white/[0.04]">
-                                        <div className="border-b border-white/10 bg-gradient-to-br from-cyan-300/10 via-white/[0.03] to-blue-500/10 p-5">
+                                        <div className="border-b border-white/10 bg-surface p-5">
                                             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                                                 <div>
                                                     <div className="inline-flex items-center gap-2 rounded-md border border-cyan-300/20 bg-cyan-300/10 px-2.5 py-1 text-xs font-medium text-cyan-100">
@@ -1821,7 +1855,7 @@ export default function SettingsModal({
                                             {aboutRows.map((row) => {
                                                 const RowIcon = row.icon;
                                                 return (
-                                                    <div key={row.label} className="flex items-center gap-3 bg-[#1e1e1e] p-4">
+                                                    <div key={row.label} className="flex items-center gap-3 bg-surface p-4">
                                                         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/5 text-gray-300">
                                                             <RowIcon size={17} />
                                                         </div>
@@ -1852,7 +1886,7 @@ export default function SettingsModal({
 
                                         <div className="rounded-lg border border-white/10 bg-white/[0.03] p-4">
                                             <div className="flex items-start gap-3">
-                                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-400/10 text-blue-200">
+                                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-ember-soft text-ember">
                                                     <Puzzle size={18} />
                                                 </div>
                                                 <div>
@@ -1929,7 +1963,7 @@ export default function SettingsModal({
                         </div>
 
                         {/* Footer */}
-                        <div className="p-4 border-t border-white/5 bg-[#252525] flex justify-end gap-3">
+                        <div className="p-4 border-t border-white/5 bg-surface-2 flex justify-end gap-3">
                             <button
                                 onClick={onClose}
                                 className="px-4 py-2 rounded-xl text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-colors"
@@ -1939,7 +1973,7 @@ export default function SettingsModal({
                             <button
                                 onClick={handleSave}
                                 disabled={isSavingSettings}
-                                className="px-6 py-2 rounded-xl text-sm font-medium bg-blue-600 hover:bg-blue-500 text-white shadow-lg shadow-blue-900/20 transition-all disabled:cursor-not-allowed disabled:opacity-60"
+                                className="px-6 py-2 rounded-xl text-sm font-medium bg-ember text-ember-fg hover:brightness-110 shadow-ct-md transition-all disabled:cursor-not-allowed disabled:opacity-60"
                             >
                                 {isSavingSettings ? 'Application...' : 'Appliquer les changements'}
                             </button>
@@ -1958,7 +1992,7 @@ export default function SettingsModal({
 
             {icsImportDraft && (
                 <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-                    <div className="max-h-[86vh] w-full max-w-4xl overflow-hidden rounded-2xl border border-white/10 bg-[#181818] shadow-2xl">
+                    <div className="max-h-[86vh] w-full max-w-4xl overflow-hidden rounded-2xl border border-white/10 bg-panel shadow-2xl">
                         <div className="flex items-start justify-between gap-4 border-b border-white/10 px-5 py-4">
                             <div className="min-w-0">
                                 <h3 className="text-lg font-semibold text-white">Préparer l’import ICS</h3>
@@ -2041,7 +2075,7 @@ export default function SettingsModal({
                             </div>
                         </div>
 
-                        <div className="flex justify-end gap-3 border-t border-white/10 bg-[#202020] px-5 py-4">
+                        <div className="flex justify-end gap-3 border-t border-white/10 bg-surface px-5 py-4">
                             <button
                                 type="button"
                                 onClick={() => setIcsImportDraft(null)}
@@ -2052,7 +2086,7 @@ export default function SettingsModal({
                             <button
                                 type="button"
                                 onClick={confirmIcsImport}
-                                className="rounded-xl bg-blue-600 px-5 py-2 text-sm font-medium text-white hover:bg-blue-500"
+                                className="rounded-xl bg-ember px-5 py-2 text-sm font-medium text-ember-fg hover:brightness-110"
                             >
                                 Importer ces événements
                             </button>

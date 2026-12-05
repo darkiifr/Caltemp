@@ -41,9 +41,9 @@ export default function CanvasView({ content, onClose, onUpdate, title = "Canvas
             animate={{ x: 0, opacity: 1 }}
             exit={{ x: 450, opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="w-[450px] bg-[#111111] border-l border-[#333] flex flex-col h-full z-20 shadow-2xl relative overflow-hidden"
+            className="w-[450px] bg-canvas border-l border-[#333] flex flex-col h-full z-20 shadow-2xl relative overflow-hidden"
         >
-            <div className="h-16 border-b border-[#333] px-6 flex items-center justify-between bg-[#111111]">
+            <div className="h-16 border-b border-[#333] px-6 flex items-center justify-between bg-canvas">
                 <div className="flex items-center gap-3">
                     <div className="p-2 bg-white/5 rounded-md border border-white/5">
                         {isCode ? <FileCode className="w-4 h-4 text-blue-400" /> : <FileText className="w-4 h-4 text-emerald-400" />}
@@ -54,7 +54,7 @@ export default function CanvasView({ content, onClose, onUpdate, title = "Canvas
                 </div>
                 <div className="flex items-center gap-1.5">
                     <button 
-                        onClick={() => setIsEditing(!isEditing)}
+                        onClick={() => (isEditing ? handleSave() : setIsEditing(true))}
                         className={`h-8 px-3 rounded-full text-[10px] font-black uppercase tracking-wider transition-all border ${
                             isEditing 
                             ? 'bg-blue-500 border-blue-400 text-white shadow-lg shadow-blue-500/20' 
@@ -124,7 +124,7 @@ export default function CanvasView({ content, onClose, onUpdate, title = "Canvas
                 )}
             </div>
 
-            <div className="p-4 border-t border-[#333] bg-[#0a0a0a] flex justify-end">
+            <div className="p-4 border-t border-[#333] bg-canvas flex justify-end">
                 <div className="text-[10px] text-gray-500 font-mono uppercase">
                     Dexter Canvas
                 </div>

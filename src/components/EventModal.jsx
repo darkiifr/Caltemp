@@ -19,7 +19,7 @@ const PICKER_DEFAULT_VIEW = toView(46.6, 2.4, 5);
 
 const toTimeString = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
-export default function EventModal({ isOpen, onClose, onSave, onDelete, initialDate, initialEvent, settings = {}, events = [] }) {
+export default function EventModal({ isOpen, onClose, onSave, onDelete, initialDate, initialDurationMinutes = null, initialEvent, settings = {}, events = [] }) {
     const [title, setTitle] = useState('');
     const [date, setDate] = useState('');
     const [time, setTime] = useState('12:00');
@@ -39,6 +39,15 @@ export default function EventModal({ isOpen, onClose, onSave, onDelete, initialD
     const [geoSearch, setGeoSearch] = useState({ status: 'idle', message: '' });
     // Bumped when a search moves the pin, so the map recentres; plain clicks don't.
     const [pickerFocus, setPickerFocus] = useState(0);
+    const [profile, setProfile] = useState('');
+    const [travelMinutes, setTravelMinutes] = useState('');
+    const [caldavTarget, setCaldavTarget] = useState('');
+
+    const profiles = settings.profiles || [];
+    const caldavAccounts = (settings.caldavAccounts || []).filter(account => account.enabled && !account.readOnly && account.calendarUrl);
+    const linkedAccount = initialEvent?.caldav?.accountId
+        ? (settings.caldavAccounts || []).find(account => account.id === initialEvent.caldav.accountId)
+        : null;
 
     const categoryLegend = settings.categoryLegend || DEFAULT_CATEGORY_LEGEND;
     const categoryOptions = Object.entries(categoryLegend).map(([key, meta]) => ({
@@ -68,6 +77,8 @@ export default function EventModal({ isOpen, onClose, onSave, onDelete, initialD
                 setRecurrence(initialEvent.recurrence || 'none');
                 setCategory(initialEvent.category || inferCategory(initialEvent.title));
                 setDurationMinutes(initialEvent.durationMinutes || 60);
+                setProfile(initialEvent.profile || '');
+                setTravelMinutes(initialEvent.travelMinutes ?? '');
                 setTags((initialEvent.tags || []).join(', '));
                 setTodos(initialEvent.todos || []);
                 setLocation(initialEvent.location || '');
@@ -102,7 +113,10 @@ export default function EventModal({ isOpen, onClose, onSave, onDelete, initialD
                 setReminder(false);
                 setRecurrence('none');
                 setCategory('perso');
-                setDurationMinutes(60);
+                setDurationMinutes(initialDurationMinutes || 60);
+                setProfile(settings.activeProfile && settings.activeProfile !== 'all' ? settings.activeProfile : '');
+                setTravelMinutes('');
+                setCaldavTarget(caldavAccounts.find(account => account.defaultTarget)?.id || '');
                 setTags('');
                 setTodos([]);
                 setLocation('');
@@ -119,6 +133,18 @@ export default function EventModal({ isOpen, onClose, onSave, onDelete, initialD
         // every background event update.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isOpen, initialDate, initialEvent]);
+
+    useEffect(() => {
+        if (!isOpen) return undefined;
+        const onKey = (event) => {
+            if (event.key === 'Escape' && !event.defaultPrevented) {
+                event.preventDefault();
+                onClose();
+            }
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [isOpen, onClose]);
 
     // Smart scheduling: typing in the title must stay instant, so the scorer
     // runs on a deferred copy of the inputs.
@@ -226,6 +252,10 @@ export default function EventModal({ isOpen, onClose, onSave, onDelete, initialD
             location: location.trim(),
             geo,
             examMeta: category === 'examen' ? { revisionPlanEnabled: true } : null,
+            profile: profile || null,
+            travelMinutes: travelMinutes === '' ? null : Math.max(0, Number(travelMinutes) || 0),
+            // New events: explicit target (null = this device only). Existing ones keep their link.
+            ...(!initialEvent && { caldav: caldavTarget ? { accountId: caldavTarget, href: null } : null }),
             ...(initialEvent?.notifiedOccurrences && { notifiedOccurrences: initialEvent.notifiedOccurrences })
         });
         onClose();
@@ -234,26 +264,26 @@ export default function EventModal({ isOpen, onClose, onSave, onDelete, initialD
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in duration-200">
-            <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto custom-scrollbar bg-[#1e1e1e] border border-white/10 rounded-2xl shadow-2xl p-6 scale-100 animate-in zoom-in-95 duration-200">
+        <div className="ct-scrim ct-fade fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={initialEvent ? 'Modifier l’événement' : 'Nouvel événement'}>
+            <div className="ct-sheet ct-scroll max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-[14px] p-6" style={{ viewTransitionName: 'ct-event-morph' }}>
                 <div className="flex justify-between items-start gap-4 mb-6">
                     <div>
-                        <h2 className="text-xl font-semibold text-white">
+                        <h2 className="text-[18px] font-semibold tracking-[-0.01em] text-fg">
                             {initialEvent ? 'Modifier l\'événement' : 'Nouvel événement'}
                         </h2>
-                        <p className="mt-1 text-sm text-white/45">
+                        <p className="mt-1 text-[13px] text-fg-subtle">
                             Renseigne l’essentiel maintenant. Les détails restent disponibles juste en dessous.
                         </p>
                     </div>
-                    <button onClick={onClose} className="p-2 hover:bg-white/10 rounded-full transition-colors">
-                        <X size={20} className="text-white/50" />
+                    <button type="button" onClick={onClose} aria-label="Fermer" className="rounded-[7px] p-1.5 text-fg-subtle transition-colors hover:bg-hover hover:text-fg">
+                        <X size={18} />
                     </button>
                 </div>
 
                 <form onSubmit={handleSubmit} className="space-y-5">
                     <section className="space-y-3">
                         <div className="flex items-center gap-2">
-                            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-blue-500/15 text-xs font-semibold text-blue-200">1</span>
+                            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-ember-soft text-xs font-semibold text-ember">1</span>
                             <h3 className="text-sm font-semibold uppercase tracking-wider text-white/55">L’essentiel</h3>
                         </div>
                         <input
@@ -261,7 +291,7 @@ export default function EventModal({ isOpen, onClose, onSave, onDelete, initialD
                             placeholder="Ex. Cours de maths, devoir à rendre, rendez-vous..."
                             value={title}
                             onChange={(e) => setTitle(e.target.value)}
-                            className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-white/30 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all"
+                            className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-white/30 focus:outline-none focus:ring-2 focus:ring-[var(--ct-ember-line)] transition-all"
                             autoFocus
                             required
                         />
@@ -286,7 +316,7 @@ export default function EventModal({ isOpen, onClose, onSave, onDelete, initialD
                                         aria-label="Lieu"
                                         value={location}
                                         onChange={(e) => handleLocationChange(e.target.value)}
-                                        className="w-full bg-white/5 border border-white/10 rounded-xl pl-10 pr-4 py-3 text-white placeholder-white/30 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all"
+                                        className="w-full bg-white/5 border border-white/10 rounded-xl pl-10 pr-4 py-3 text-white placeholder-white/30 focus:outline-none focus:ring-2 focus:ring-[var(--ct-ember-line)] transition-all"
                                     />
                                 </div>
                                 <button
@@ -340,7 +370,7 @@ export default function EventModal({ isOpen, onClose, onSave, onDelete, initialD
 
                     <section className="space-y-3">
                         <div className="flex items-center gap-2">
-                            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-blue-500/15 text-xs font-semibold text-blue-200">2</span>
+                            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-ember-soft text-xs font-semibold text-ember">2</span>
                             <h3 className="text-sm font-semibold uppercase tracking-wider text-white/55">Quand ?</h3>
                         </div>
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -458,10 +488,53 @@ export default function EventModal({ isOpen, onClose, onSave, onDelete, initialD
                                         step="5"
                                         value={durationMinutes}
                                         onChange={(e) => setDurationMinutes(e.target.value)}
-                                        className="min-h-11 bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                                        className="min-h-11 bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-[var(--ct-ember-line)]"
                                     />
                                 </label>
                             </div>
+
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                {profiles.length > 0 && (
+                                    <label className="grid min-w-0 gap-2 text-sm text-fg-muted">
+                                        Profil
+                                        <CustomSelect
+                                            value={profile}
+                                            onChange={setProfile}
+                                            options={[{ value: '', label: 'Selon la catégorie' }, ...profiles.map(item => ({ value: item.id, label: item.label, color: item.color }))]}
+                                            ariaLabel="Profil"
+                                        />
+                                    </label>
+                                )}
+                                <label className="grid min-w-0 gap-2 text-sm text-fg-muted">
+                                    Trajet (min)
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        step="5"
+                                        value={travelMinutes}
+                                        placeholder={settings.travel?.home ? 'Estimé depuis le domicile' : 'Aucun'}
+                                        onChange={(e) => setTravelMinutes(e.target.value)}
+                                        className="min-h-11 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-white placeholder-white/30 focus:outline-none focus:ring-2 focus:ring-[var(--ct-ember-line)]"
+                                    />
+                                </label>
+                            </div>
+
+                            {!initialEvent && caldavAccounts.length > 0 && (
+                                <label className="grid min-w-0 gap-2 text-sm text-fg-muted">
+                                    Agenda
+                                    <CustomSelect
+                                        value={caldavTarget}
+                                        onChange={setCaldavTarget}
+                                        options={[{ value: '', label: 'Sur cet appareil uniquement' }, ...caldavAccounts.map(account => ({ value: account.id, label: `${account.label} (CalDAV)`, color: account.color }))]}
+                                        ariaLabel="Agenda de destination"
+                                    />
+                                </label>
+                            )}
+                            {linkedAccount && (
+                                <p className="text-xs text-fg-subtle">
+                                    Synchronisé avec {linkedAccount.label}{initialEvent.caldav?.readOnly ? ' (lecture seule : les modifications restent locales)' : ''}.
+                                </p>
+                            )}
 
                             <div className="relative">
                                 <Tag className="absolute left-3 top-3 text-white/30" size={18} />
@@ -470,7 +543,7 @@ export default function EventModal({ isOpen, onClose, onSave, onDelete, initialD
                                     placeholder="Tags séparés par des virgules"
                                     value={tags}
                                     onChange={(e) => setTags(e.target.value)}
-                                    className="w-full bg-white/5 border border-white/10 rounded-xl pl-10 pr-4 py-3 text-white placeholder-white/30 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all"
+                                    className="w-full bg-white/5 border border-white/10 rounded-xl pl-10 pr-4 py-3 text-white placeholder-white/30 focus:outline-none focus:ring-2 focus:ring-[var(--ct-ember-line)] transition-all"
                                 />
                             </div>
 
@@ -548,7 +621,7 @@ export default function EventModal({ isOpen, onClose, onSave, onDelete, initialD
                         </button>
                         <button
                             type="submit"
-                            className="px-6 py-2 text-sm font-medium bg-blue-500 hover:bg-blue-600 text-white rounded-lg shadow-lg shadow-blue-500/20 transition-all active:scale-95"
+                            className="ct-press rounded-[8px] bg-ember px-5 py-2 text-sm font-medium text-ember-fg transition-colors hover:brightness-110"
                         >
                             Enregistrer
                         </button>

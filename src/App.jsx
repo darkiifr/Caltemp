@@ -1,4 +1,5 @@
 import React, { Suspense, lazy, useCallback, useState, useEffect, useMemo, useRef } from "react";
+import { flushSync } from "react-dom";
 import { CalendarArrowDown, HardDrive, X } from 'lucide-react';
 import { isPermissionGranted, requestPermission, sendNotification } from '@tauri-apps/plugin-notification';
 import { getCurrentWindow } from '@tauri-apps/api/window';
@@ -41,7 +42,8 @@ import { createFocusSession, FOCUS_FILE, finishFocusSession, focusStateAt, norma
 import { filterByProfile } from "./domain/profiles";
 import { conflictKeySet, detectConflicts } from "./domain/availability";
 import { buildTravelNotifications } from "./domain/travel";
-import { normalizeCaldavAccounts } from "./domain/caldavAccounts";
+import { normalizeCaldavAccount, normalizeCaldavAccounts } from "./domain/caldavAccounts";
+import { caldavSecretKey, deleteSecret, setSecret } from "./services/secrets";
 import { usePersistentJson } from "./hooks/usePersistentJson";
 import { useAppearance } from "./hooks/useAppearance";
 import { useNow } from "./hooks/useNow";
@@ -615,7 +617,7 @@ function App() {
     const existingEvent = currentEvents.find(event => event.id === newEvent.id);
     // New events go to the default CalDAV calendar when one is set.
     let draft = existingEvent ? { ...existingEvent, ...newEvent } : { ...newEvent };
-    if (!existingEvent && !draft.caldav && !draft.source) {
+    if (!existingEvent && draft.caldav === undefined && !draft.source) {
       const target = normalizeCaldavAccounts(settingsRef.current.caldavAccounts)
         .find(account => account.enabled && account.defaultTarget && !account.readOnly && account.calendarUrl
           && (!account.profile || !draft.profile || account.profile === draft.profile));
@@ -623,6 +625,7 @@ function App() {
     }
     // Editors only send the fields they show: keep everything else (source,
     // import keys, location, geo...) so subscribed events stay linked to their feed.
+    if (draft.caldav === null) delete draft.caldav;
     let normalizedEvent = normalizeEvent(draft, settingsRef.current);
     if (existingEvent?.source === 'ics-url') {
       const { diffEventFields } = await loadIcsSync();
@@ -940,11 +943,17 @@ function App() {
     }
   }, [commitUserEvents, handleUndo, persistSettings, showFlash]);
 
-  const handleEditEvent = useCallback((event) => {
-    // The card morphs into the editor where View Transitions are supported.
+  const handleEditEvent = useCallback((event, element = null) => {
+    // The clicked card morphs into the editor where View Transitions are supported:
+    // it carries the editor's transition name in the "before" snapshot only.
+    const card = element instanceof HTMLElement ? element : null;
+    if (card) card.style.viewTransitionName = 'ct-event-morph';
     withViewTransition(() => {
-      setSelectedEvent(event);
-      setIsEventModalOpen(true);
+      if (card) card.style.viewTransitionName = '';
+      flushSync(() => {
+        setSelectedEvent(event);
+        setIsEventModalOpen(true);
+      });
     });
   }, []);
 
@@ -969,6 +978,47 @@ function App() {
       { label: 'Annuler', run: handleUndo },
     );
   }, [handleUndo, saveEventInternal, showFlash]);
+
+  // --- CalDAV accounts (applied immediately, outside the settings form) ----
+  const addCaldavAccount = useCallback(async (account, password) => {
+    const normalized = normalizeCaldavAccount(account);
+    await setSecret(caldavSecretKey(normalized.id), password);
+    let accounts = normalizeCaldavAccounts(settingsRef.current.caldavAccounts);
+    if (normalized.defaultTarget) accounts = accounts.map(item => ({ ...item, defaultTarget: false }));
+    await patchSettings({ caldavAccounts: [...accounts, normalized] });
+    await syncCaldavAccountById(normalized.id, { force: true, silent: false });
+  }, [patchSettings, syncCaldavAccountById]);
+
+  const updateCaldavAccount = useCallback((accountId, patch) => {
+    const accounts = normalizeCaldavAccounts(settingsRef.current.caldavAccounts).map(account => {
+      if (account.id === accountId) return { ...account, ...patch };
+      return patch.defaultTarget ? { ...account, defaultTarget: false } : account;
+    });
+    return patchSettings({ caldavAccounts: accounts });
+  }, [patchSettings]);
+
+  const removeCaldavAccount = useCallback(async (accountId, { keepEvents = false } = {}) => {
+    const account = normalizeCaldavAccounts(settingsRef.current.caldavAccounts).find(item => item.id === accountId);
+    const nextEvents = eventsRef.current.flatMap(event => {
+      if (event.caldav?.accountId !== accountId) return [event];
+      if (!keepEvents) return [];
+      const local = { ...event, source: 'local' };
+      delete local.caldav;
+      return [local];
+    });
+    // Removing an account never deletes anything on the server: no tombstones.
+    if (nextEvents.length !== eventsRef.current.length || keepEvents) await commitEvents(nextEvents);
+    forgetCaldavAccount(accountId);
+    await deleteSecret(caldavSecretKey(accountId)).catch(() => {});
+    await patchSettings({ caldavAccounts: normalizeCaldavAccounts(settingsRef.current.caldavAccounts).filter(item => item.id !== accountId) });
+    if (account) showFlash(`Compte retiré : ${account.label}`);
+  }, [commitEvents, forgetCaldavAccount, patchSettings, showFlash]);
+
+  const geocodeText = useCallback(async (text) => {
+    const { getGeocoder } = await import('./services/geocoding');
+    const geocoder = await getGeocoder();
+    return geocoder.geocode(text);
+  }, []);
 
   // --- Tasks --------------------------------------------------------------
   const categoryKeys = useMemo(() => Object.keys(settings.categoryLegend || {}), [settings.categoryLegend]);
@@ -1663,7 +1713,7 @@ function App() {
                     focusSession,
                     now,
                   }}
-                  onAddEvent={handleSaveEvent}
+                  onAddEvent={(event) => saveEventInternal(event, { source: 'dexter' })}
                   onOpenSettingsTab={(tab) => {
                     setSettingsInitialTab(tab || 'general');
                     setIsSettingsOpen(true);
@@ -1812,6 +1862,13 @@ function App() {
         onToggleIcsSource={toggleIcsSource}
         onRemoveIcsSource={removeIcsSourceById}
         onLocalAiChange={patchLocalAi}
+        caldavAccounts={normalizeCaldavAccounts(settings.caldavAccounts)}
+        caldavFetcher={getIcsFetcher()}
+        onCaldavAdd={addCaldavAccount}
+        onCaldavUpdate={updateCaldavAccount}
+        onCaldavRemove={removeCaldavAccount}
+        onCaldavSync={(accountId) => syncCaldavAccountById(accountId, { force: true, silent: false })}
+        geocode={geocodeText}
         onClose={() => {
           setPreviewSettings(null);
           // Revert window effect if needed
@@ -1827,6 +1884,8 @@ function App() {
             ...newSettings,
             // The form's copy of the sources may predate the latest background syncs.
             icsSources: mergeIcsSyncState(newSettings.icsSources || [], settingsRef.current.icsSources || []),
+            // CalDAV accounts are edited live, never through the form copy.
+            caldavAccounts: settingsRef.current.caldavAccounts,
             windowEffect: getCompatibleWindowEffect(newSettings.windowEffect, osType),
           });
           settingsRef.current = normalizedSettings;
