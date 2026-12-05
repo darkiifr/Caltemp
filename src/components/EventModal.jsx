@@ -318,39 +318,39 @@ export default function EventModal({ isOpen, onClose, onSave, onDelete, initialD
                     <section className="space-y-3">
                         <div className="flex items-center gap-2">
                             <span className="flex h-6 w-6 items-center justify-center rounded-md bg-ember-soft text-xs font-semibold text-ember">1</span>
-                            <h3 className="text-sm font-semibold uppercase tracking-wider text-white/55">L’essentiel</h3>
+                            <h3 className="text-sm font-semibold uppercase tracking-wider text-fg-muted">L’essentiel</h3>
                         </div>
                         <input
                             type="text"
                             placeholder="Ex. Cours de maths, devoir à rendre, rendez-vous..."
                             value={title}
                             onChange={(e) => setTitle(e.target.value)}
-                            className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-white/30 focus:outline-none focus:ring-2 focus:ring-[var(--ct-ember-line)] transition-all"
+                            className="w-full bg-surface-2 border border-line rounded-xl px-4 py-3 text-fg placeholder:text-fg-faint focus:outline-none focus:ring-2 focus:ring-[var(--ct-ember-line)] transition-all"
                             autoFocus
                             required
                         />
 
-                        <div className="relative rounded-xl border border-white/10 bg-white/5 transition-all focus-within:ring-2 focus-within:ring-blue-500/50">
-                            <AlignLeft className="absolute left-3 top-4 text-white/30" size={18} />
+                        <div className="relative rounded-xl border border-line bg-surface-2 transition-all focus-within:ring-2 focus-within:ring-ember/50">
+                            <AlignLeft className="absolute left-3 top-4 text-fg-faint" size={18} />
                             <textarea
                                 placeholder="Note ou détails utiles (optionnel)"
                                 value={description}
                                 onChange={(e) => setDescription(e.target.value)}
-                                className="block w-full min-h-[108px] resize-none bg-transparent pl-10 pr-4 py-4 leading-relaxed text-white placeholder-white/30 focus:outline-none"
+                                className="block w-full min-h-[108px] resize-none bg-transparent pl-10 pr-4 py-4 leading-relaxed text-fg placeholder:text-fg-faint focus:outline-none"
                             />
                         </div>
 
                         <div className="space-y-2">
                             <div className="flex gap-2">
                                 <div className="relative min-w-0 flex-1">
-                                    <MapPin className={`absolute left-3 top-3 ${geo ? 'text-blue-300' : 'text-white/30'}`} size={18} />
+                                    <MapPin className={`absolute left-3 top-3 ${geo ? 'text-ember' : 'text-fg-faint'}`} size={18} />
                                     <input
                                         type="text"
                                         placeholder="Lieu (adresse, ville, coordonnées ou lien de carte)"
                                         aria-label="Lieu"
                                         value={location}
                                         onChange={(e) => handleLocationChange(e.target.value)}
-                                        className="w-full bg-white/5 border border-white/10 rounded-xl pl-10 pr-4 py-3 text-white placeholder-white/30 focus:outline-none focus:ring-2 focus:ring-[var(--ct-ember-line)] transition-all"
+                                        className="w-full bg-surface-2 border border-line rounded-xl pl-10 pr-4 py-3 text-fg placeholder:text-fg-faint focus:outline-none focus:ring-2 focus:ring-[var(--ct-ember-line)] transition-all"
                                     />
                                 </div>
                                 <button
@@ -359,7 +359,7 @@ export default function EventModal({ isOpen, onClose, onSave, onDelete, initialD
                                     disabled={!location.trim() || geoSearch.status === 'loading'}
                                     title="Localiser ce lieu via OpenStreetMap"
                                     aria-label="Localiser ce lieu"
-                                    className="shrink-0 rounded-xl border border-white/10 bg-white/5 px-3 text-white/70 hover:bg-white/10 hover:text-white disabled:opacity-40"
+                                    className="shrink-0 rounded-xl border border-line bg-surface-2 px-3 text-fg-muted hover:bg-hover hover:text-fg disabled:opacity-40"
                                 >
                                     {geoSearch.status === 'loading' ? <Loader2 size={16} className="animate-spin" /> : <Search size={16} />}
                                 </button>
@@ -368,20 +368,20 @@ export default function EventModal({ isOpen, onClose, onSave, onDelete, initialD
                                     onClick={() => setShowMapPicker(prev => !prev)}
                                     aria-expanded={showMapPicker}
                                     className={`shrink-0 rounded-xl border px-3 text-xs font-semibold transition-colors ${
-                                        showMapPicker ? 'border-blue-400/50 bg-blue-500/20 text-white' : 'border-white/10 bg-white/5 text-white/70 hover:bg-white/10 hover:text-white'
+                                        showMapPicker ? 'border-ember/40 bg-ember-soft text-fg' : 'border-line bg-surface-2 text-fg-muted hover:bg-hover hover:text-fg'
                                     }`}
                                 >
                                     Carte
                                 </button>
                             </div>
                             {geoSearch.status === 'error' && (
-                                <p className="text-xs text-amber-200/80">{geoSearch.message}</p>
+                                <p className="text-xs text-warning">{geoSearch.message}</p>
                             )}
                             {showMapPicker && (
                                 <div className="space-y-1.5">
-                                    <Suspense fallback={<div className="h-56 animate-pulse rounded-xl bg-white/[0.04]" />}>
+                                    <Suspense fallback={<div className="h-56 animate-pulse rounded-xl bg-surface" />}>
                                         <SlippyMap
-                                            className="h-56 w-full rounded-xl border border-white/10"
+                                            className="h-56 w-full rounded-xl border border-line"
                                             points={pickerPoints}
                                             fitKey={pickerFocus && geo ? `focus-${pickerFocus}` : ''}
                                             initialView={position ? toView(position.lat, position.lng, 14) : PICKER_DEFAULT_VIEW}
@@ -389,10 +389,10 @@ export default function EventModal({ isOpen, onClose, onSave, onDelete, initialD
                                             onMapClick={({ lat, lng }) => setGeo({ lat, lng, source: 'manual' })}
                                         />
                                     </Suspense>
-                                    <div className="flex items-center justify-between gap-2 text-[11px] text-white/40">
+                                    <div className="flex items-center justify-between gap-2 text-[11px] text-fg-subtle">
                                         <span>{position ? `Position : ${position.lat.toFixed(5)}, ${position.lng.toFixed(5)}` : 'Clique sur la carte pour placer l’événement.'}</span>
                                         {geo && (
-                                            <button type="button" onClick={() => setGeo(null)} className="font-medium text-white/55 hover:text-white">
+                                            <button type="button" onClick={() => setGeo(null)} className="font-medium text-fg-muted hover:text-fg">
                                                 Retirer la position
                                             </button>
                                         )}
@@ -405,18 +405,18 @@ export default function EventModal({ isOpen, onClose, onSave, onDelete, initialD
                     <section className="space-y-3">
                         <div className="flex items-center gap-2">
                             <span className="flex h-6 w-6 items-center justify-center rounded-md bg-ember-soft text-xs font-semibold text-ember">2</span>
-                            <h3 className="text-sm font-semibold uppercase tracking-wider text-white/55">Quand ?</h3>
+                            <h3 className="text-sm font-semibold uppercase tracking-wider text-fg-muted">Quand ?</h3>
                         </div>
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             <div className="relative z-20 min-w-0">
-                                <Calendar className="absolute left-3 top-3 text-white/30 z-10 pointer-events-none" size={18} />
+                                <Calendar className="absolute left-3 top-3 text-fg-faint z-10 pointer-events-none" size={18} />
                                 <CustomDatePicker
                                     value={date}
                                     onChange={setDate}
                                 />
                             </div>
                             <div className="relative z-20 min-w-0">
-                                <Clock className="absolute left-3 top-3 text-white/30 z-10 pointer-events-none" size={18} />
+                                <Clock className="absolute left-3 top-3 text-fg-faint z-10 pointer-events-none" size={18} />
                                 <CustomTimePicker
                                     value={time}
                                     onChange={setTime}
@@ -425,8 +425,8 @@ export default function EventModal({ isOpen, onClose, onSave, onDelete, initialD
                         </div>
 
                         {conflicts.length > 0 && (
-                            <div role="alert" className="caltemp-event-in flex items-start gap-2 rounded-xl border border-amber-400/25 bg-amber-500/10 px-3 py-2 text-xs text-amber-100">
-                                <AlertTriangle size={14} className="mt-0.5 shrink-0 text-amber-300" />
+                            <div role="alert" className="caltemp-event-in flex items-start gap-2 rounded-xl border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-warning">
+                                <AlertTriangle size={14} className="mt-0.5 shrink-0 text-warning" />
                                 <span>
                                     Chevauche {conflicts.length > 1 ? `${conflicts.length} événements` : 'un événement'} :{' '}
                                     {conflicts.slice(0, 2).map(event => event.title).join(', ')}
@@ -437,8 +437,8 @@ export default function EventModal({ isOpen, onClose, onSave, onDelete, initialD
 
                         {suggestions.length > 0 && (
                             <div className="space-y-2" aria-label="Créneaux suggérés">
-                                <div className="flex items-center gap-1.5 text-xs font-medium text-white/45">
-                                    <Sparkles size={13} className="text-blue-300" />
+                                <div className="flex items-center gap-1.5 text-xs font-medium text-fg-subtle">
+                                    <Sparkles size={13} className="text-ember" />
                                     Créneaux suggérés
                                 </div>
                                 <div className="flex flex-wrap gap-2">
@@ -453,13 +453,13 @@ export default function EventModal({ isOpen, onClose, onSave, onDelete, initialD
                                                 style={{ animationDelay: `${index * 50}ms` }}
                                                 className={`caltemp-event-in caltemp-slot-chip rounded-full border px-3 py-1.5 text-xs font-semibold ${
                                                     active
-                                                        ? 'border-blue-400/60 bg-blue-500/25 text-white'
-                                                        : 'border-white/10 bg-white/5 text-white/70 hover:bg-white/10 hover:text-white'
+                                                        ? 'border-ember/40 bg-ember-soft text-fg'
+                                                        : 'border-line bg-surface-2 text-fg-muted hover:bg-hover hover:text-fg'
                                                 }`}
                                             >
                                                 {slot.time} – {slot.endTime}
                                                 {slot.reasons[0] && (
-                                                    <span className="ml-1.5 font-normal text-white/45">· {slot.reasons[0]}</span>
+                                                    <span className="ml-1.5 font-normal text-fg-subtle">· {slot.reasons[0]}</span>
                                                 )}
                                             </button>
                                         );
@@ -469,23 +469,23 @@ export default function EventModal({ isOpen, onClose, onSave, onDelete, initialD
                         )}
                     </section>
 
-                    <div className="flex items-center gap-3 p-3 bg-white/5 rounded-xl cursor-pointer hover:bg-white/10 transition-colors" onClick={() => setReminder(!reminder)}>
-                        <div className={`p-2 rounded-full ${reminder ? 'bg-blue-500 text-white' : 'bg-white/10 text-white/30'}`}>
+                    <div className="flex items-center gap-3 p-3 bg-surface-2 rounded-xl cursor-pointer hover:bg-hover transition-colors" onClick={() => setReminder(!reminder)}>
+                        <div className={`p-2 rounded-full ${reminder ? 'bg-ember text-ember-fg' : 'bg-surface-3 text-fg-faint'}`}>
                             <Bell size={16} />
                         </div>
                         <div className="flex-1">
-                            <div className="text-sm font-medium text-white">Alerte</div>
-                            <div className="text-xs text-white/40">Recevoir un rappel pour ne pas l’oublier</div>
+                            <div className="text-sm font-medium text-fg">Alerte</div>
+                            <div className="text-xs text-fg-subtle">Recevoir un rappel pour ne pas l’oublier</div>
                         </div>
-                        <div className={`w-5 h-5 rounded border ${reminder ? 'bg-blue-500 border-blue-500' : 'border-white/30'} flex items-center justify-center`}>
-                            {reminder && <div className="w-2.5 h-2.5 bg-white rounded-sm" />}
+                        <div className={`w-5 h-5 rounded border ${reminder ? 'bg-ember border-ember/40' : 'border-line-strong'} flex items-center justify-center`}>
+                            {reminder && <div className="w-2.5 h-2.5 bg-ember-fg rounded-sm" />}
                         </div>
                     </div>
 
                     <button
                         type="button"
                         onClick={() => setShowAdvanced(prev => !prev)}
-                        className="flex w-full items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-left text-sm font-medium text-white/75 hover:bg-white/[0.07] hover:text-white transition-colors"
+                        className="flex w-full items-center justify-between rounded-xl border border-line bg-surface px-4 py-3 text-left text-sm font-medium text-fg-muted hover:bg-hover hover:text-fg transition-colors"
                         aria-expanded={showAdvanced}
                     >
                         <span>{showAdvanced ? 'Masquer les options avancées' : 'Afficher les options avancées'}</span>
@@ -493,12 +493,12 @@ export default function EventModal({ isOpen, onClose, onSave, onDelete, initialD
                     </button>
 
                     {showAdvanced && (
-                        <section className="space-y-4 rounded-xl border border-white/10 bg-black/15 p-4">
-                            <h3 className="text-sm font-semibold uppercase tracking-wider text-white/55">Options avancées</h3>
+                        <section className="space-y-4 rounded-xl border border-line bg-canvas p-4">
+                            <h3 className="text-sm font-semibold uppercase tracking-wider text-fg-muted">Options avancées</h3>
 
                             {!editsOccurrence && (
                                 <div className="grid grid-cols-1 gap-2 relative z-10">
-                                    <label className="text-sm font-medium text-white/70 ml-1">Récurrence</label>
+                                    <label className="text-sm font-medium text-fg-muted ml-1">Récurrence</label>
                                     <CustomRecurrenceSelect
                                         value={recurrence}
                                         onChange={setRecurrence}
@@ -507,7 +507,7 @@ export default function EventModal({ isOpen, onClose, onSave, onDelete, initialD
                             )}
 
                             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                <label className="grid min-w-0 gap-2 text-sm text-white/70">
+                                <label className="grid min-w-0 gap-2 text-sm text-fg-muted">
                                     Catégorie
                                     <CustomSelect
                                         value={category}
@@ -516,7 +516,7 @@ export default function EventModal({ isOpen, onClose, onSave, onDelete, initialD
                                         ariaLabel="Type d'événement"
                                     />
                                 </label>
-                                <label className="grid min-w-0 gap-2 text-sm text-white/70">
+                                <label className="grid min-w-0 gap-2 text-sm text-fg-muted">
                                     Durée
                                     <input
                                         type="number"
@@ -524,7 +524,7 @@ export default function EventModal({ isOpen, onClose, onSave, onDelete, initialD
                                         step="5"
                                         value={durationMinutes}
                                         onChange={(e) => setDurationMinutes(e.target.value)}
-                                        className="min-h-11 bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-[var(--ct-ember-line)]"
+                                        className="min-h-11 bg-surface-2 border border-line rounded-xl px-3 py-2 text-fg focus:outline-none focus:ring-2 focus:ring-[var(--ct-ember-line)]"
                                     />
                                 </label>
                             </div>
@@ -550,7 +550,7 @@ export default function EventModal({ isOpen, onClose, onSave, onDelete, initialD
                                         value={travelMinutes}
                                         placeholder={settings.travel?.home ? 'Estimé depuis le domicile' : 'Aucun'}
                                         onChange={(e) => setTravelMinutes(e.target.value)}
-                                        className="min-h-11 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-white placeholder-white/30 focus:outline-none focus:ring-2 focus:ring-[var(--ct-ember-line)]"
+                                        className="min-h-11 rounded-xl border border-line bg-surface-2 px-3 py-2 text-fg placeholder:text-fg-faint focus:outline-none focus:ring-2 focus:ring-[var(--ct-ember-line)]"
                                     />
                                 </label>
                             </div>
@@ -573,18 +573,18 @@ export default function EventModal({ isOpen, onClose, onSave, onDelete, initialD
                             )}
 
                             <div className="relative">
-                                <Tag className="absolute left-3 top-3 text-white/30" size={18} />
+                                <Tag className="absolute left-3 top-3 text-fg-faint" size={18} />
                                 <input
                                     type="text"
                                     placeholder="Tags séparés par des virgules"
                                     value={tags}
                                     onChange={(e) => setTags(e.target.value)}
-                                    className="w-full bg-white/5 border border-white/10 rounded-xl pl-10 pr-4 py-3 text-white placeholder-white/30 focus:outline-none focus:ring-2 focus:ring-[var(--ct-ember-line)] transition-all"
+                                    className="w-full bg-surface-2 border border-line rounded-xl pl-10 pr-4 py-3 text-fg placeholder:text-fg-faint focus:outline-none focus:ring-2 focus:ring-[var(--ct-ember-line)] transition-all"
                                 />
                             </div>
 
-                            <div className="p-3 bg-white/5 rounded-xl border border-white/5 space-y-2">
-                                <div className="flex items-center gap-2 text-sm font-medium text-white/80">
+                            <div className="p-3 bg-surface-2 rounded-xl border border-line space-y-2">
+                                <div className="flex items-center gap-2 text-sm font-medium text-fg">
                                     <ListChecks size={16} /> Mini todo-list
                                 </div>
                                 <div className="flex gap-2">
@@ -592,7 +592,7 @@ export default function EventModal({ isOpen, onClose, onSave, onDelete, initialD
                                 value={newTodo}
                                 onChange={(e) => setNewTodo(e.target.value)}
                                 placeholder="Ajouter une tâche"
-                                className="flex-1 bg-black/20 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-white/30 focus:outline-none"
+                                className="flex-1 bg-canvas border border-line rounded-lg px-3 py-2 text-sm text-fg placeholder:text-fg-faint focus:outline-none"
                             />
                             <button
                                 type="button"
@@ -601,13 +601,13 @@ export default function EventModal({ isOpen, onClose, onSave, onDelete, initialD
                                     setTodos(prev => [...prev, { id: Date.now().toString(), title: newTodo.trim(), done: false }]);
                                     setNewTodo('');
                                 }}
-                                className="p-2 bg-blue-500 hover:bg-blue-600 rounded-lg text-white"
+                                className="p-2 bg-ember hover:bg-ember rounded-lg text-ember-fg"
                             >
                                 <Plus size={16} />
                             </button>
                         </div>
                         {todos.map(todo => (
-                            <label key={todo.id} className="flex items-center gap-2 text-sm text-white/70">
+                            <label key={todo.id} className="flex items-center gap-2 text-sm text-fg-muted">
                                 <input
                                     type="checkbox"
                                     checked={todo.done}
@@ -628,8 +628,8 @@ export default function EventModal({ isOpen, onClose, onSave, onDelete, initialD
                                     onClick={handleDeleteClick}
                                     className={`px-4 py-2 text-sm font-medium rounded-lg transition-all flex items-center gap-2 ${
                                         isDeleting 
-                                        ? 'bg-red-500 text-white hover:bg-red-600' 
-                                        : 'text-red-400 hover:text-red-300 hover:bg-red-500/10'
+                                        ? 'bg-danger text-[#fff] hover:bg-danger' 
+                                        : 'text-danger hover:text-danger hover:bg-danger/10'
                                     }`}
                                 >
                                     <Trash2 size={16} />
@@ -639,7 +639,7 @@ export default function EventModal({ isOpen, onClose, onSave, onDelete, initialD
                                     <button
                                         type="button"
                                         onClick={() => setIsDeleting(false)}
-                                        className="px-3 py-2 text-sm font-medium text-white/50 hover:text-white rounded-lg transition-colors"
+                                        className="px-3 py-2 text-sm font-medium text-fg-subtle hover:text-fg rounded-lg transition-colors"
                                     >
                                         <X size={16} />
                                     </button>
@@ -651,7 +651,7 @@ export default function EventModal({ isOpen, onClose, onSave, onDelete, initialD
                             <button
                                 type="button"
                                 onClick={onClose}
-                            className="px-4 py-2 text-sm font-medium text-white/70 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
+                            className="px-4 py-2 text-sm font-medium text-fg-muted hover:text-fg hover:bg-hover rounded-lg transition-colors"
                         >
                             Annuler
                         </button>

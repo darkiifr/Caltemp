@@ -29,9 +29,9 @@ import { parseImportSources, pickImportFiles, readImportPaths } from '../service
 const MAX_VISIBLE_ROWS = 250;
 
 const STATUS_META = {
-    new: { label: 'Nouveau', className: 'bg-emerald-500/10 text-emerald-300' },
-    update: { label: 'Modifié', className: 'bg-amber-500/10 text-amber-300' },
-    duplicate: { label: 'Déjà présent', className: 'bg-white/5 text-white/40' },
+    new: { label: 'Nouveau', className: 'bg-success/10 text-success' },
+    update: { label: 'Modifié', className: 'bg-warning/10 text-warning' },
+    duplicate: { label: 'Déjà présent', className: 'bg-surface-2 text-fg-subtle' },
 };
 
 const FILTERS = [
@@ -61,11 +61,11 @@ function pickCalendarCategory(calendar, categoryOptions, fallback) {
 
 function Toggle({ checked, onChange, label, description }) {
     return (
-        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 hover:bg-white/[0.06]">
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-surface px-3 py-2.5 hover:bg-hover">
             <input type="checkbox" className="mt-0.5" checked={checked} onChange={(event) => onChange(event.target.checked)} />
             <span className="min-w-0">
-                <span className="block text-sm text-white">{label}</span>
-                {description && <span className="block text-xs text-white/40">{description}</span>}
+                <span className="block text-sm text-fg">{label}</span>
+                {description && <span className="block text-xs text-fg-subtle">{description}</span>}
             </span>
         </label>
     );
@@ -302,43 +302,43 @@ export default function CalendarImportWizard({
     ]);
 
     return (
-        <div className="fixed inset-0 z-[75] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Importer depuis un autre agenda">
-            <div className="relative flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-white/10 bg-panel shadow-2xl">
+        <div className="fixed inset-0 z-[75] flex items-center justify-center ct-scrim p-4 " role="dialog" aria-modal="true" aria-label="Importer depuis un autre agenda">
+            <div className="relative flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-2xl">
                 {isDragging && (
-                    <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-2xl border-2 border-dashed border-blue-400/60 bg-blue-500/10 text-sm font-medium text-blue-100">
+                    <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-2xl border-2 border-dashed border-ember/40 bg-ember-soft text-sm font-medium text-ember">
                         Déposez vos fichiers d’agenda ici
                     </div>
                 )}
 
-                <div className="flex items-start justify-between gap-4 border-b border-white/10 px-5 py-4">
+                <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
                     <div className="flex min-w-0 items-start gap-3">
                         {step === 'review' && (
-                            <button type="button" onClick={() => setStep('source')} className="rounded-lg p-1.5 text-white/50 hover:bg-white/10 hover:text-white" title="Ajouter d’autres fichiers">
+                            <button type="button" onClick={() => setStep('source')} className="rounded-lg p-1.5 text-fg-subtle hover:bg-hover hover:text-fg" title="Ajouter d’autres fichiers">
                                 <ArrowLeft size={18} />
                             </button>
                         )}
                         <div className="min-w-0">
-                            <h3 className="text-lg font-semibold text-white">
+                            <h3 className="text-lg font-semibold text-fg">
                                 {step === 'done' ? 'Import terminé' : 'Importer depuis un autre agenda'}
                             </h3>
-                            <p className="mt-1 text-sm text-white/45">
+                            <p className="mt-1 text-sm text-fg-subtle">
                                 {step === 'source' && 'Google, Outlook, Apple, Proton… Retrouvez tous vos événements en une minute.'}
                                 {step === 'review' && `${summary.total} événements dans ${calendars.filter(calendar => calendarPrefs[calendar.id]?.included).length} agenda(s) — vérifiez avant d’importer.`}
                                 {step === 'done' && 'Vos événements sont dans Caltemp.'}
                             </p>
                         </div>
                     </div>
-                    <button type="button" onClick={close} className="rounded-lg p-2 text-white/50 hover:bg-white/10 hover:text-white" title="Fermer">
+                    <button type="button" onClick={close} className="rounded-lg p-2 text-fg-subtle hover:bg-hover hover:text-fg" title="Fermer">
                         <X size={18} />
                     </button>
                 </div>
 
                 <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto p-5 custom-scrollbar">
                     {loadError && (
-                        <div className="mb-4 flex items-start gap-2 whitespace-pre-line rounded-xl border border-red-500/20 bg-red-500/10 px-3 py-2.5 text-sm text-red-200">
+                        <div className="mb-4 flex items-start gap-2 whitespace-pre-line rounded-xl border border-danger/40 bg-danger/10 px-3 py-2.5 text-sm text-danger">
                             <CircleAlert size={16} className="mt-0.5 shrink-0" />
                             <span className="min-w-0 flex-1">{loadError}</span>
-                            <button type="button" onClick={() => setLoadError('')} className="text-red-200/60 hover:text-red-100" title="Masquer">
+                            <button type="button" onClick={() => setLoadError('')} className="text-danger hover:text-danger" title="Masquer">
                                 <X size={14} />
                             </button>
                         </div>
@@ -347,7 +347,7 @@ export default function CalendarImportWizard({
                     {step === 'source' && (
                         <div className="space-y-5">
                             <div>
-                                <div className="mb-2 text-xs font-medium uppercase tracking-wider text-white/40">D’où viennent vos événements ?</div>
+                                <div className="mb-2 text-xs font-medium uppercase tracking-wider text-fg-subtle">D’où viennent vos événements ?</div>
                                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                                     {IMPORT_PROVIDERS.map(entry => (
                                         <button
@@ -355,31 +355,31 @@ export default function CalendarImportWizard({
                                             type="button"
                                             onClick={() => setProviderId(entry.id)}
                                             aria-pressed={entry.id === providerId}
-                                            className={`rounded-xl border px-3 py-3 text-left transition-colors ${entry.id === providerId ? 'border-blue-400/60 bg-blue-500/10' : 'border-white/10 bg-white/[0.03] hover:bg-white/[0.07]'}`}
+                                            className={`rounded-xl border px-3 py-3 text-left transition-colors ${entry.id === providerId ? 'border-ember/40 bg-ember-soft' : 'border-line bg-surface hover:bg-hover'}`}
                                         >
-                                            <div className="text-sm font-medium text-white">{entry.label}</div>
-                                            <div className="mt-0.5 text-[11px] uppercase tracking-wide text-white/35">{entry.formats.join(' · ')}</div>
+                                            <div className="text-sm font-medium text-fg">{entry.label}</div>
+                                            <div className="mt-0.5 text-[11px] uppercase tracking-wide text-fg-subtle">{entry.formats.join(' · ')}</div>
                                         </button>
                                     ))}
                                 </div>
                             </div>
 
-                            <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
-                                <div className="mb-2 text-sm font-medium text-white">Exporter depuis {provider.label}</div>
-                                <ol className="space-y-1.5 text-sm text-white/60">
+                            <div className="rounded-xl border border-line bg-surface p-4">
+                                <div className="mb-2 text-sm font-medium text-fg">Exporter depuis {provider.label}</div>
+                                <ol className="space-y-1.5 text-sm text-fg-muted">
                                     {provider.steps.map((text, index) => (
                                         <li key={text} className="flex gap-2">
-                                            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/10 text-[11px] text-white/70">{index + 1}</span>
+                                            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-surface-3 text-[11px] text-fg-muted">{index + 1}</span>
                                             <span>{text}</span>
                                         </li>
                                     ))}
                                 </ol>
                                 {provider.subscribeHint && (
-                                    <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-white/5 pt-3 text-xs text-white/45">
+                                    <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3 text-xs text-fg-subtle">
                                         <Repeat size={13} className="shrink-0" />
                                         <span className="min-w-0 flex-1">{provider.subscribeHint}</span>
                                         {onOpenSubscriptions && (
-                                            <button type="button" onClick={() => { reset(); onOpenSubscriptions(); }} className="inline-flex items-center gap-1 font-medium text-blue-300 hover:text-blue-200">
+                                            <button type="button" onClick={() => { reset(); onOpenSubscriptions(); }} className="inline-flex items-center gap-1 font-medium text-ember hover:text-ember">
                                                 <LinkIcon size={12} /> Ajouter un abonnement
                                             </button>
                                         )}
@@ -392,27 +392,27 @@ export default function CalendarImportWizard({
                                     type="button"
                                     onClick={handlePickFiles}
                                     disabled={isLoading}
-                                    className="flex items-center gap-3 rounded-xl border border-dashed border-white/15 bg-white/[0.03] p-4 text-left transition-colors hover:border-blue-400/50 hover:bg-blue-500/5 disabled:opacity-60"
+                                    className="flex items-center gap-3 rounded-xl border border-dashed border-line-strong bg-surface p-4 text-left transition-colors hover:border-ember/40 hover:bg-ember-soft disabled:opacity-60"
                                 >
-                                    <div className="rounded-lg bg-blue-500/20 p-2 text-blue-300">
+                                    <div className="rounded-lg bg-ember-soft p-2 text-ember">
                                         {isLoading ? <Loader2 size={20} className="animate-spin" /> : <FolderOpen size={20} />}
                                     </div>
                                     <div>
-                                        <div className="font-medium text-white">Choisir des fichiers</div>
-                                        <div className="text-xs text-white/40">.ics, .csv ou .zip — plusieurs à la fois, ou glissez-déposez</div>
+                                        <div className="font-medium text-fg">Choisir des fichiers</div>
+                                        <div className="text-xs text-fg-subtle">.ics, .csv ou .zip — plusieurs à la fois, ou glissez-déposez</div>
                                     </div>
                                 </button>
                                 <button
                                     type="button"
                                     onClick={() => setIsPasteOpen(open => !open)}
-                                    className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-4 text-left transition-colors hover:bg-white/[0.07]"
+                                    className="flex items-center gap-3 rounded-xl border border-line bg-surface p-4 text-left transition-colors hover:bg-hover"
                                 >
-                                    <div className="rounded-lg bg-purple-500/20 p-2 text-purple-300">
+                                    <div className="rounded-lg bg-ember-soft p-2 text-ember">
                                         <ClipboardPaste size={20} />
                                     </div>
                                     <div>
-                                        <div className="font-medium text-white">Coller le contenu</div>
-                                        <div className="text-xs text-white/40">Texte iCalendar ou CSV copié</div>
+                                        <div className="font-medium text-fg">Coller le contenu</div>
+                                        <div className="text-xs text-fg-subtle">Texte iCalendar ou CSV copié</div>
                                     </div>
                                 </button>
                             </div>
@@ -425,10 +425,10 @@ export default function CalendarImportWizard({
                                         placeholder={'BEGIN:VCALENDAR…\nou\nSubject,Start Date,Start Time,…'}
                                         aria-label="Contenu de l'agenda à importer"
                                         rows={6}
-                                        className="w-full resize-y rounded-xl border border-white/10 bg-black/30 p-3 font-mono text-xs text-white placeholder-white/25 outline-none focus:border-blue-400/50"
+                                        className="w-full resize-y rounded-xl border border-line bg-canvas p-3 font-mono text-xs text-fg placeholder:text-fg-faint outline-none focus:border-ember/40"
                                     />
                                     <div className="flex justify-end">
-                                        <button type="button" onClick={handlePaste} disabled={!pasteText.trim() || isLoading} className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-50">
+                                        <button type="button" onClick={handlePaste} disabled={!pasteText.trim() || isLoading} className="rounded-xl bg-ember px-4 py-2 text-sm font-medium text-ember-fg hover:bg-ember disabled:opacity-50">
                                             Analyser
                                         </button>
                                     </div>
@@ -436,7 +436,7 @@ export default function CalendarImportWizard({
                             )}
 
                             {calendars.length > 0 && (
-                                <button type="button" onClick={() => setStep('review')} className="text-sm font-medium text-blue-300 hover:text-blue-200">
+                                <button type="button" onClick={() => setStep('review')} className="text-sm font-medium text-ember hover:text-ember">
                                     Revenir à l’aperçu ({calendars.length} agenda(s) chargé(s))
                                 </button>
                             )}
@@ -447,25 +447,25 @@ export default function CalendarImportWizard({
                         <div className="space-y-5">
                             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                                 {[
-                                    ['Nouveaux', summary.new, 'text-emerald-300'],
-                                    ['Modifiés', summary.update, 'text-amber-300'],
-                                    ['Déjà présents', summary.duplicate, 'text-white/50'],
-                                    ['Sélectionnés', selectedItems.length, 'text-blue-300'],
+                                    ['Nouveaux', summary.new, 'text-success'],
+                                    ['Modifiés', summary.update, 'text-warning'],
+                                    ['Déjà présents', summary.duplicate, 'text-fg-subtle'],
+                                    ['Sélectionnés', selectedItems.length, 'text-ember'],
                                 ].map(([label, value, color]) => (
-                                    <div key={label} className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5">
+                                    <div key={label} className="rounded-xl border border-line bg-surface px-3 py-2.5">
                                         <div className={`text-xl font-semibold ${color}`}>{value}</div>
-                                        <div className="text-xs text-white/40">{label}</div>
+                                        <div className="text-xs text-fg-subtle">{label}</div>
                                     </div>
                                 ))}
                             </div>
 
                             <div className="space-y-2">
-                                <div className="text-xs font-medium uppercase tracking-wider text-white/40">Agendas détectés</div>
+                                <div className="text-xs font-medium uppercase tracking-wider text-fg-subtle">Agendas détectés</div>
                                 {calendars.map(calendar => {
                                     const prefs = calendarPrefs[calendar.id] || {};
                                     const usable = calendar.events.length > 0;
                                     return (
-                                        <div key={calendar.id} className="grid items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 sm:grid-cols-[auto_minmax(0,1fr)_170px_auto_auto]">
+                                        <div key={calendar.id} className="grid items-center gap-3 rounded-xl border border-line bg-surface px-3 py-2.5 sm:grid-cols-[auto_minmax(0,1fr)_170px_auto_auto]">
                                             <input
                                                 type="checkbox"
                                                 checked={Boolean(prefs.included)}
@@ -474,8 +474,8 @@ export default function CalendarImportWizard({
                                                 aria-label={`Importer ${calendar.name}`}
                                             />
                                             <div className="min-w-0">
-                                                <div className="truncate text-sm font-medium text-white">{calendar.name}</div>
-                                                <div className="truncate text-xs text-white/35">
+                                                <div className="truncate text-sm font-medium text-fg">{calendar.name}</div>
+                                                <div className="truncate text-xs text-fg-subtle">
                                                     {getProviderLabel(calendar.provider)} · {calendar.format.toUpperCase()} · {usable ? `${calendar.events.length} événements` : calendar.error}
                                                 </div>
                                             </div>
@@ -485,11 +485,11 @@ export default function CalendarImportWizard({
                                                 options={categoryOptions}
                                                 ariaLabel={`Catégorie pour ${calendar.name}`}
                                             />
-                                            <label className="flex items-center gap-1.5 text-xs text-white/60" title="Activer les alertes pour cet agenda">
+                                            <label className="flex items-center gap-1.5 text-xs text-fg-muted" title="Activer les alertes pour cet agenda">
                                                 <input type="checkbox" checked={Boolean(prefs.reminder)} onChange={(event) => updateCalendarPref(calendar.id, { reminder: event.target.checked })} />
                                                 <Bell size={13} /> Alertes
                                             </label>
-                                            <button type="button" onClick={() => removeCalendar(calendar.id)} className="rounded-lg p-1.5 text-white/35 hover:bg-white/10 hover:text-red-300" title="Retirer cet agenda">
+                                            <button type="button" onClick={() => removeCalendar(calendar.id)} className="rounded-lg p-1.5 text-fg-subtle hover:bg-hover hover:text-danger" title="Retirer cet agenda">
                                                 <Trash2 size={14} />
                                             </button>
                                         </div>
@@ -505,7 +505,7 @@ export default function CalendarImportWizard({
                             </div>
 
                             {allWarnings.length > 0 && (
-                                <details className="rounded-xl border border-amber-500/20 bg-amber-500/5 px-3 py-2 text-xs text-amber-200/80">
+                                <details className="rounded-xl border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-warning">
                                     <summary className="cursor-pointer">{allWarnings.length} avertissement(s) lors de la lecture</summary>
                                     <ul className="mt-2 max-h-28 space-y-1 overflow-y-auto custom-scrollbar">
                                         {allWarnings.map(warning => <li key={warning}>{warning}</li>)}
@@ -513,16 +513,16 @@ export default function CalendarImportWizard({
                                 </details>
                             )}
 
-                            <div className="overflow-hidden rounded-xl border border-white/10">
-                                <div className="flex flex-wrap items-center gap-2 border-b border-white/10 bg-white/[0.04] px-3 py-2">
-                                    <div className="flex min-w-[160px] flex-1 items-center gap-2 rounded-lg bg-black/30 px-2 py-1.5">
-                                        <Search size={14} className="text-white/35" />
+                            <div className="overflow-hidden rounded-xl border border-line">
+                                <div className="flex flex-wrap items-center gap-2 border-b border-line bg-surface px-3 py-2">
+                                    <div className="flex min-w-[160px] flex-1 items-center gap-2 rounded-lg bg-canvas px-2 py-1.5">
+                                        <Search size={14} className="text-fg-subtle" />
                                         <input
                                             value={search}
                                             onChange={(event) => setSearch(event.target.value)}
                                             placeholder="Rechercher…"
                                             aria-label="Rechercher un événement à importer"
-                                            className="min-w-0 flex-1 bg-transparent text-sm text-white placeholder-white/30 outline-none"
+                                            className="min-w-0 flex-1 bg-transparent text-sm text-fg placeholder:text-fg-faint outline-none"
                                         />
                                     </div>
                                     <div className="flex flex-wrap gap-1">
@@ -531,18 +531,18 @@ export default function CalendarImportWizard({
                                                 key={entry.id}
                                                 type="button"
                                                 onClick={() => setFilter(entry.id)}
-                                                className={`rounded-lg px-2 py-1 text-xs ${filter === entry.id ? 'bg-white/15 text-white' : 'text-white/45 hover:bg-white/5 hover:text-white'}`}
+                                                className={`rounded-lg px-2 py-1 text-xs ${filter === entry.id ? 'bg-surface-3 text-fg' : 'text-fg-subtle hover:bg-hover hover:text-fg'}`}
                                             >
                                                 {entry.label}
                                             </button>
                                         ))}
                                     </div>
                                     <div className="flex gap-1 text-xs">
-                                        <button type="button" onClick={() => setVisibleSelection(true)} className="rounded-lg px-2 py-1 text-blue-300 hover:bg-white/5">Tout cocher</button>
-                                        <button type="button" onClick={() => setVisibleSelection(false)} className="rounded-lg px-2 py-1 text-white/45 hover:bg-white/5">Tout décocher</button>
+                                        <button type="button" onClick={() => setVisibleSelection(true)} className="rounded-lg px-2 py-1 text-ember hover:bg-hover">Tout cocher</button>
+                                        <button type="button" onClick={() => setVisibleSelection(false)} className="rounded-lg px-2 py-1 text-fg-subtle hover:bg-hover">Tout décocher</button>
                                     </div>
                                 </div>
-                                <div className="max-h-72 divide-y divide-white/5 overflow-y-auto custom-scrollbar">
+                                <div className="max-h-72 divide-y divide-line overflow-y-auto custom-scrollbar">
                                     {visibleItems.slice(0, MAX_VISIBLE_ROWS).map(item => {
                                         const meta = STATUS_META[item.status];
                                         const selected = isSelected(item);
@@ -556,12 +556,12 @@ export default function CalendarImportWizard({
                                                 />
                                                 <div className="min-w-0">
                                                     <div className="flex items-center gap-2">
-                                                        <span className="truncate text-sm font-medium text-white">{item.event.title || 'Sans titre'}</span>
+                                                        <span className="truncate text-sm font-medium text-fg">{item.event.title || 'Sans titre'}</span>
                                                         <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] ${meta.className}`}>{meta.label}</span>
-                                                        {item.isPast && <span className="shrink-0 rounded-full bg-white/5 px-1.5 py-0.5 text-[10px] text-white/40">Passé</span>}
-                                                        {item.event.recurrence && item.event.recurrence !== 'none' && <Repeat size={12} className="shrink-0 text-white/35" aria-label="Récurrent" />}
+                                                        {item.isPast && <span className="shrink-0 rounded-full bg-surface-2 px-1.5 py-0.5 text-[10px] text-fg-subtle">Passé</span>}
+                                                        {item.event.recurrence && item.event.recurrence !== 'none' && <Repeat size={12} className="shrink-0 text-fg-subtle" aria-label="Récurrent" />}
                                                     </div>
-                                                    <div className="truncate text-xs text-white/35">
+                                                    <div className="truncate text-xs text-fg-subtle">
                                                         {formatEventWhen(item.event)}
                                                         {item.event.location ? ` · ${item.event.location}` : ''}
                                                         {calendars.length > 1 ? ` · ${calendarById[item.calendarId]?.name}` : ''}
@@ -577,10 +577,10 @@ export default function CalendarImportWizard({
                                         );
                                     })}
                                     {visibleItems.length === 0 && (
-                                        <div className="px-3 py-8 text-center text-sm text-white/35">Aucun événement ne correspond.</div>
+                                        <div className="px-3 py-8 text-center text-sm text-fg-subtle">Aucun événement ne correspond.</div>
                                     )}
                                     {visibleItems.length > MAX_VISIBLE_ROWS && (
-                                        <div className="px-3 py-2 text-center text-xs text-white/35">
+                                        <div className="px-3 py-2 text-center text-xs text-fg-subtle">
                                             + {visibleItems.length - MAX_VISIBLE_ROWS} autres événements (affinez la recherche pour les voir)
                                         </div>
                                     )}
@@ -591,44 +591,44 @@ export default function CalendarImportWizard({
 
                     {step === 'done' && result && (
                         <div className="flex flex-col items-center py-8 text-center">
-                            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-300">
+                            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-success/15 text-success">
                                 <Check size={28} />
                             </div>
                             <div className="grid w-full max-w-md grid-cols-3 gap-2">
                                 {[
-                                    ['Ajoutés', result.added, 'text-emerald-300'],
-                                    ['Mis à jour', result.updated, 'text-amber-300'],
-                                    ['Ignorés', result.skipped, 'text-white/50'],
+                                    ['Ajoutés', result.added, 'text-success'],
+                                    ['Mis à jour', result.updated, 'text-warning'],
+                                    ['Ignorés', result.skipped, 'text-fg-subtle'],
                                 ].map(([label, value, color]) => (
-                                    <div key={label} className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-3">
+                                    <div key={label} className="rounded-xl border border-line bg-surface px-3 py-3">
                                         <div className={`text-2xl font-semibold ${color}`}>{value}</div>
-                                        <div className="text-xs text-white/40">{label}</div>
+                                        <div className="text-xs text-fg-subtle">{label}</div>
                                     </div>
                                 ))}
                             </div>
                             {onOpenSubscriptions && (
-                                <p className="mt-5 max-w-md text-sm text-white/45">
+                                <p className="mt-5 max-w-md text-sm text-fg-subtle">
                                     Pour que les nouveaux événements arrivent automatiquement, ajoutez le lien ICS de votre agenda en{' '}
-                                    <button type="button" onClick={() => { reset(); onOpenSubscriptions(); }} className="font-medium text-blue-300 hover:text-blue-200">abonnement synchronisé</button>.
+                                    <button type="button" onClick={() => { reset(); onOpenSubscriptions(); }} className="font-medium text-ember hover:text-ember">abonnement synchronisé</button>.
                                 </p>
                             )}
                         </div>
                     )}
                 </div>
 
-                <div className="flex items-center justify-end gap-3 border-t border-white/10 bg-surface px-5 py-4">
+                <div className="flex items-center justify-end gap-3 border-t border-line bg-surface px-5 py-4">
                     {step === 'done' ? (
                         <>
-                            <button type="button" onClick={reset} className="rounded-xl px-4 py-2 text-sm font-medium text-white/50 hover:bg-white/5 hover:text-white">
+                            <button type="button" onClick={reset} className="rounded-xl px-4 py-2 text-sm font-medium text-fg-subtle hover:bg-hover hover:text-fg">
                                 Importer autre chose
                             </button>
-                            <button type="button" onClick={close} className="rounded-xl bg-blue-600 px-5 py-2 text-sm font-medium text-white hover:bg-blue-500">
+                            <button type="button" onClick={close} className="rounded-xl bg-ember px-5 py-2 text-sm font-medium text-ember-fg hover:bg-ember">
                                 Terminer
                             </button>
                         </>
                     ) : (
                         <>
-                            <button type="button" onClick={close} className="rounded-xl px-4 py-2 text-sm font-medium text-white/50 hover:bg-white/5 hover:text-white">
+                            <button type="button" onClick={close} className="rounded-xl px-4 py-2 text-sm font-medium text-fg-subtle hover:bg-hover hover:text-fg">
                                 Annuler
                             </button>
                             {step === 'review' && (
@@ -636,7 +636,7 @@ export default function CalendarImportWizard({
                                     type="button"
                                     onClick={handleImport}
                                     disabled={!selectedItems.length || isImporting}
-                                    className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-50"
+                                    className="inline-flex items-center gap-2 rounded-xl bg-ember px-5 py-2 text-sm font-medium text-ember-fg hover:bg-ember disabled:opacity-50"
                                 >
                                     {isImporting ? <Loader2 size={16} className="animate-spin" /> : <CalendarArrowDown size={16} />}
                                     Importer {selectedItems.length} événement{selectedItems.length > 1 ? 's' : ''}

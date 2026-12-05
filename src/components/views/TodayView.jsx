@@ -52,7 +52,7 @@ function TaskRow({ task, onToggle, onFocus, now }) {
         aria-checked={task.done}
         aria-label={task.done ? `Rouvrir « ${task.title} »` : `Terminer « ${task.title} »`}
         onClick={() => onToggle(task)}
-        className={cn('ct-press flex h-[16px] w-[16px] shrink-0 items-center justify-center rounded-full transition-colors', task.done ? 'bg-success text-white' : 'shadow-[inset_0_0_0_1.5px_var(--ct-fg-faint)] hover:shadow-[inset_0_0_0_1.5px_var(--ct-fg-subtle)]')}
+        className={cn('ct-press flex h-[16px] w-[16px] shrink-0 items-center justify-center rounded-full transition-colors', task.done ? 'bg-success text-fg' : 'shadow-[inset_0_0_0_1.5px_var(--ct-fg-faint)] hover:shadow-[inset_0_0_0_1.5px_var(--ct-fg-subtle)]')}
       >
         {task.done && <Check size={10} strokeWidth={3} />}
       </button>

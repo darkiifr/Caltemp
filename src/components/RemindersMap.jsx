@@ -93,8 +93,8 @@ function RemindersMap({ events, settings = {}, onEditEvent, onSettingsPatch }) {
     return (
         <div className="flex min-h-0 flex-1 gap-3 caltemp-event-in">
             <aside className="flex w-72 shrink-0 flex-col gap-3 overflow-hidden">
-                <div className="space-y-2 rounded-xl border border-white/10 bg-white/[0.04] p-3">
-                    <div className="flex rounded-lg bg-black/20 p-0.5" role="group" aria-label="Période">
+                <div className="space-y-2 rounded-xl border border-line bg-surface p-3">
+                    <div className="flex rounded-lg bg-canvas p-0.5" role="group" aria-label="Période">
                         {PERIODS.map(([value, label]) => (
                             <button
                                 key={value}
@@ -102,28 +102,28 @@ function RemindersMap({ events, settings = {}, onEditEvent, onSettingsPatch }) {
                                 aria-pressed={period === value}
                                 onClick={() => setPeriod(value)}
                                 className={`flex-1 rounded-md px-2 py-1 text-xs font-semibold transition-colors ${
-                                    period === value ? 'bg-white/15 text-white' : 'text-white/45 hover:text-white/80'
+                                    period === value ? 'bg-surface-3 text-fg' : 'text-fg-subtle hover:text-fg'
                                 }`}
                             >
                                 {label}
                             </button>
                         ))}
                     </div>
-                    <label className="flex cursor-pointer items-center gap-2 text-xs text-white/70">
+                    <label className="flex cursor-pointer items-center gap-2 text-xs text-fg-muted">
                         <input type="checkbox" checked={alertsOnly} onChange={(e) => setAlertsOnly(e.target.checked)} />
                         <Bell size={12} /> Rappels avec alerte uniquement
                     </label>
                 </div>
 
                 {notFound > 0 && !unresolved.length && !geocoding && (
-                    <div className="flex items-start gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-xs text-white/45">
+                    <div className="flex items-start gap-2 rounded-xl border border-line bg-surface p-3 text-xs text-fg-subtle">
                         <MapPinOff size={13} className="mt-0.5 shrink-0" />
                         {notFound} lieu{notFound > 1 ? 'x' : ''} introuvable{notFound > 1 ? 's' : ''}. Précise l’adresse ou place l’événement sur la carte depuis l’éditeur.
                     </div>
                 )}
 
                 {unresolved.length > 0 && (
-                    <div className="space-y-2 rounded-xl border border-amber-400/20 bg-amber-500/10 p-3 text-xs text-amber-50/90">
+                    <div className="space-y-2 rounded-xl border border-warning/40 bg-warning/10 p-3 text-xs text-fg">
                         {geocoding ? (
                             <div className="flex items-center gap-2">
                                 <Loader2 size={13} className="animate-spin" />
@@ -142,14 +142,14 @@ function RemindersMap({ events, settings = {}, onEditEvent, onSettingsPatch }) {
                                     type="button"
                                     disabled={!geocoder}
                                     onClick={() => runGeocoding(unresolved)}
-                                    className="w-full rounded-lg bg-amber-400/20 px-3 py-1.5 font-semibold text-amber-50 hover:bg-amber-400/30 disabled:opacity-50"
+                                    className="w-full rounded-lg bg-warning/20 px-3 py-1.5 font-semibold text-fg hover:bg-warning/20 disabled:opacity-50"
                                 >
                                     Localiser maintenant
                                 </button>
                             </>
                         )}
                         {onSettingsPatch && (
-                            <label className="flex cursor-pointer items-center gap-2 text-amber-50/70">
+                            <label className="flex cursor-pointer items-center gap-2 text-fg">
                                 <input
                                     type="checkbox"
                                     checked={autoGeocode}
@@ -161,33 +161,33 @@ function RemindersMap({ events, settings = {}, onEditEvent, onSettingsPatch }) {
                     </div>
                 )}
 
-                <div className="min-h-0 flex-1 overflow-y-auto custom-scrollbar rounded-xl border border-white/10 bg-white/[0.03]">
+                <div className="min-h-0 flex-1 overflow-y-auto custom-scrollbar rounded-xl border border-line bg-surface">
                     {items.length === 0 ? (
-                        <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center text-xs text-white/40">
-                            <MapPin size={22} className="text-white/25" />
+                        <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center text-xs text-fg-subtle">
+                            <MapPin size={22} className="text-fg-faint" />
                             Aucun rappel localisé pour cette période.
                             <span>Ajoute un lieu à un événement (adresse, coordonnées ou lien de carte), ou place-le sur la carte depuis l’éditeur.</span>
                         </div>
                     ) : (
-                        <ul className="divide-y divide-white/5">
+                        <ul className="divide-y divide-line">
                             {listItems.map(item => (
                                 <li key={item.key}>
                                     <button
                                         type="button"
                                         onClick={() => focusItem(item)}
-                                        className={`flex w-full items-start gap-2.5 px-3 py-2 text-left transition-colors hover:bg-white/[0.06] ${
-                                            selection?.keys.includes(item.key) ? 'bg-white/[0.08]' : ''
+                                        className={`flex w-full items-start gap-2.5 px-3 py-2 text-left transition-colors hover:bg-hover ${
+                                            selection?.keys.includes(item.key) ? 'bg-surface-2' : ''
                                         }`}
                                     >
                                         <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: item.color }} />
                                         <span className="min-w-0 flex-1">
-                                            <span className="flex items-center gap-1 truncate text-sm font-medium text-white/90">
-                                                {item.event.reminder && <Bell size={11} className="shrink-0 text-blue-300" />}
+                                            <span className="flex items-center gap-1 truncate text-sm font-medium text-fg">
+                                                {item.event.reminder && <Bell size={11} className="shrink-0 text-ember" />}
                                                 <span className="truncate">{item.event.title}</span>
                                             </span>
-                                            <span className="block truncate text-[11px] text-white/45">{item.placeLabel}</span>
+                                            <span className="block truncate text-[11px] text-fg-subtle">{item.placeLabel}</span>
                                             {item.next && (
-                                                <span className="block text-[11px] text-white/35">{formatEventDate(item.next, settings)}</span>
+                                                <span className="block text-[11px] text-fg-subtle">{formatEventDate(item.next, settings)}</span>
                                             )}
                                         </span>
                                     </button>
@@ -198,7 +198,7 @@ function RemindersMap({ events, settings = {}, onEditEvent, onSettingsPatch }) {
                 </div>
             </aside>
 
-            <div className="relative min-h-0 flex-1 overflow-hidden rounded-xl border border-white/10">
+            <div className="relative min-h-0 flex-1 overflow-hidden rounded-xl border border-line">
                 <SlippyMap
                     ref={mapRef}
                     className="h-full w-full"
@@ -210,23 +210,23 @@ function RemindersMap({ events, settings = {}, onEditEvent, onSettingsPatch }) {
                     onMapClick={() => setSelection(null)}
                 >
                     {selectedItems.length > 0 && (
-                        <div data-map-control="" className="absolute bottom-6 left-3 z-10 w-80 max-w-[calc(100%-1.5rem)] rounded-xl border border-white/10 bg-surface/95 p-3 shadow-2xl backdrop-blur-md caltemp-event-in">
+                        <div data-map-control="" className="absolute bottom-6 left-3 z-10 w-80 max-w-[calc(100%-1.5rem)] rounded-xl border border-line bg-surface/95 p-3 shadow-2xl backdrop-blur-md caltemp-event-in">
                             <div className="mb-2 flex items-start justify-between gap-2">
-                                <div className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-white/60">
+                                <div className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-fg-muted">
                                     <MapPin size={13} className="shrink-0" />
                                     <span className="truncate">{selectedItems[0].placeLabel}</span>
                                 </div>
-                                <button type="button" aria-label="Fermer" onClick={() => setSelection(null)} className="rounded-full p-1 text-white/50 hover:bg-white/10">
+                                <button type="button" aria-label="Fermer" onClick={() => setSelection(null)} className="rounded-full p-1 text-fg-subtle hover:bg-hover">
                                     <X size={14} />
                                 </button>
                             </div>
                             <ul className="max-h-52 space-y-1 overflow-y-auto custom-scrollbar">
                                 {selectedItems.map(item => (
-                                    <li key={item.key} className="flex items-center gap-2 rounded-lg bg-white/[0.04] px-2.5 py-2">
+                                    <li key={item.key} className="flex items-center gap-2 rounded-lg bg-surface px-2.5 py-2">
                                         <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: item.color }} />
                                         <span className="min-w-0 flex-1">
-                                            <span className="block truncate text-sm text-white/90">{item.event.title}</span>
-                                            <span className="block text-[11px] text-white/40">
+                                            <span className="block truncate text-sm text-fg">{item.event.title}</span>
+                                            <span className="block text-[11px] text-fg-subtle">
                                                 {item.next ? formatEventDate(item.next, settings) : 'Passé'}
                                             </span>
                                         </span>
@@ -235,7 +235,7 @@ function RemindersMap({ events, settings = {}, onEditEvent, onSettingsPatch }) {
                                                 type="button"
                                                 aria-label={`Modifier ${item.event.title}`}
                                                 onClick={() => onEditEvent(item.event)}
-                                                className="rounded-md p-1.5 text-white/50 hover:bg-white/10 hover:text-white"
+                                                className="rounded-md p-1.5 text-fg-subtle hover:bg-hover hover:text-fg"
                                             >
                                                 <Pencil size={13} />
                                             </button>

@@ -187,7 +187,7 @@ export function Switch({ checked, onChange, label, disabled }) {
     >
       <span
         className={cn(
-          'absolute left-[2px] h-[14px] w-[14px] rounded-full bg-white shadow-sm transition-transform duration-200 ease-ct-spring',
+          'absolute left-[2px] h-[14px] w-[14px] rounded-full bg-[#fff] shadow-sm transition-transform duration-200 ease-ct-spring',
           checked && 'translate-x-[12px]',
         )}
       />

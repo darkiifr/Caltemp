@@ -48,7 +48,7 @@ if (typeof document !== "undefined") {
 const Textarea = React.forwardRef(({ className, ...props }, ref) => (
   <textarea
     className={cn(
-      "flex w-full rounded-md border-none bg-transparent px-3 py-2.5 text-base text-gray-100 placeholder:text-gray-400 focus-visible:outline-none focus-visible:ring-0 disabled:cursor-not-allowed disabled:opacity-50 min-h-[44px] resize-none scrollbar-thin scrollbar-thumb-[#444444] scrollbar-track-transparent hover:scrollbar-thumb-[#555555]",
+      "flex w-full rounded-md border-none bg-transparent px-3 py-2.5 text-base text-fg placeholder:text-fg-muted focus-visible:outline-none focus-visible:ring-0 disabled:cursor-not-allowed disabled:opacity-50 min-h-[44px] resize-none scrollbar-thin scrollbar-thumb-[#444444] scrollbar-track-transparent hover:scrollbar-thumb-[#555555]",
       className
     )}
     ref={ref}
@@ -67,7 +67,7 @@ const TooltipContent = React.forwardRef(({ className, sideOffset = 4, ...props }
     ref={ref}
     sideOffset={sideOffset}
     className={cn(
-      "z-50 overflow-hidden rounded-md border border-line-strong bg-surface px-3 py-1.5 text-sm text-white shadow-md animate-in fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
+      "z-50 overflow-hidden rounded-md border border-line-strong bg-surface px-3 py-1.5 text-sm text-fg shadow-md animate-in fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
       className
     )}
     {...props} />
@@ -81,7 +81,7 @@ const DialogOverlay = React.forwardRef(({ className, ...props }, ref) => (
   <DialogPrimitive.Overlay
     ref={ref}
     className={cn(
-      "fixed inset-0 z-50 bg-black/60 backdrop-blur-sm data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+      "fixed inset-0 z-50 ct-scrim  data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
       className
     )}
     {...props} />
@@ -101,7 +101,7 @@ const DialogContent = React.forwardRef(({ className, children, ...props }, ref) 
       {children}
       <DialogPrimitive.Close
         className="absolute right-4 top-4 z-10 rounded-full bg-surface-3/80 p-2 hover:bg-surface-3 transition-all">
-        <X className="h-5 w-5 text-gray-200 hover:text-white" />
+        <X className="h-5 w-5 text-fg hover:text-fg" />
         <span className="sr-only">Close</span>
       </DialogPrimitive.Close>
     </DialogPrimitive.Content>
@@ -113,7 +113,7 @@ const DialogTitle = React.forwardRef(({ className, ...props }, ref) => (
   <DialogPrimitive.Title
     ref={ref}
     className={cn(
-      "text-lg font-semibold leading-none tracking-tight text-gray-100",
+      "text-lg font-semibold leading-none tracking-tight text-fg",
       className
     )}
     {...props} />
@@ -122,11 +122,11 @@ DialogTitle.displayName = DialogPrimitive.Title.displayName;
 
 const Button = React.forwardRef(({ className, variant = "default", size = "default", ...props }, ref) => {
   const variantClasses = {
-    default: "bg-white text-black hover:bg-white/90 font-semibold shadow-sm",
-    outline: "border border-white/10 bg-white/5 hover:bg-white/10 text-white shadow-sm",
-    ghost: "bg-transparent hover:bg-white/5 text-white/70 hover:text-white",
-    destructive: "bg-red-500/90 hover:bg-red-500 text-white shadow-lg shadow-red-500/20",
-    premium: "bg-blue-600 text-white font-bold hover:bg-blue-700",
+    default: "bg-ember text-ember-fg hover:brightness-110 font-semibold shadow-sm",
+    outline: "border border-line bg-surface-2 hover:bg-hover text-fg shadow-sm",
+    ghost: "bg-transparent hover:bg-hover text-fg-muted hover:text-fg",
+    destructive: "bg-danger/20 hover:bg-danger text-[#fff] shadow-lg shadow-red-500/20",
+    premium: "bg-ember text-ember-fg font-bold hover:brightness-110",
   };
   const sizeClasses = {
     default: "h-10 px-4 py-2 rounded-xl",
@@ -171,15 +171,15 @@ function getSpeechRecognition() {
 
 const VoiceRecordingOverlay = React.memo(({ interimText, error }) => {
   return (
-    <div className="mx-2 mb-2 rounded-2xl border border-red-400/20 bg-red-500/10 px-4 py-3 animate-in fade-in zoom-in-95 duration-200">
+    <div className="mx-2 mb-2 rounded-2xl border border-danger/40 bg-danger/10 px-4 py-3 animate-in fade-in zoom-in-95 duration-200">
       <div className="flex items-center gap-3">
-        <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-500/20 text-red-200">
-          <div className="absolute inset-0 rounded-full bg-red-500/20 animate-ping" />
+        <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-danger/20 text-danger">
+          <div className="absolute inset-0 rounded-full bg-danger/20 animate-ping" />
           <Mic className="relative h-5 w-5" />
         </div>
         <div className="min-w-0">
-          <div className="text-sm font-semibold text-white">Dictée en cours</div>
-          <div className="mt-0.5 truncate text-xs text-white/55">
+          <div className="text-sm font-semibold text-fg">Dictée en cours</div>
+          <div className="mt-0.5 truncate text-xs text-fg-muted">
             {error || interimText || 'Parlez, le texte sera ajouté au message.'}
           </div>
         </div>
@@ -191,10 +191,10 @@ VoiceRecordingOverlay.displayName = "VoiceRecordingOverlay";
 
 const ProcessingOverlay = React.memo(() => (
   <div className="py-12 flex flex-col items-center justify-center space-y-4 animate-in fade-in duration-200">
-     <div className="w-16 h-16 bg-white/5 rounded-full flex items-center justify-center">
-        <Check className="w-6 h-6 text-white/50" />
+     <div className="w-16 h-16 bg-surface-2 rounded-full flex items-center justify-center">
+        <Check className="w-6 h-6 text-fg-subtle" />
      </div>
-     <p className="text-sm text-white/50 font-medium">Traitement en cours...</p>
+     <p className="text-sm text-fg-subtle font-medium">Traitement en cours...</p>
   </div>
 ));
 ProcessingOverlay.displayName = "ProcessingOverlay";
@@ -275,8 +275,8 @@ const PromptInput = React.forwardRef((
       <PromptInputContext.Provider value={contextValue}>
         <div
           className={cn(
-            "rounded-[28px] border border-white/10 bg-surface-2 shadow-[0_10px_40px_rgba(0,0,0,0.28)] transition-colors",
-            (isLoading || (value ?? internalValue)?.length > 0) && "border-white/15"
+            "rounded-[28px] border border-line bg-surface-2 shadow-[0_10px_40px_rgba(0,0,0,0.28)] transition-colors",
+            (isLoading || (value ?? internalValue)?.length > 0) && "border-line-strong"
           )}>
           <div
             ref={ref}
@@ -629,7 +629,7 @@ export const PromptInputBox = React.forwardRef((
               <div key={index} className="relative group animate-in zoom-in fade-in">
                 {isImageFile(file) ? (
                   <div
-                    className="w-16 h-16 rounded-2xl overflow-hidden cursor-pointer transition-all duration-300 border border-white/10 ring-0 ring-blue-500/50 hover:ring-2"
+                    className="w-16 h-16 rounded-2xl overflow-hidden cursor-pointer transition-all duration-300 border border-line ring-0 ring-ember/50 hover:ring-2"
                     onClick={() => openImageModal(filePreviews[file.name])}>
                     <img
                       src={filePreviews[file.name]}
@@ -637,13 +637,13 @@ export const PromptInputBox = React.forwardRef((
                       className="h-full w-full object-cover" />
                   </div>
                 ) : (
-                  <div className="h-16 px-4 bg-white/5 border border-white/10 rounded-2xl flex items-center gap-3 min-w-[120px]">
-                    <div className="p-2 bg-blue-500/20 rounded-lg">
-                      <FolderCode className="w-4 h-4 text-blue-400" />
+                  <div className="h-16 px-4 bg-surface-2 border border-line rounded-2xl flex items-center gap-3 min-w-[120px]">
+                    <div className="p-2 bg-ember-soft rounded-lg">
+                      <FolderCode className="w-4 h-4 text-ember" />
                     </div>
                     <div className="flex flex-col">
-                      <span className="text-xs font-medium text-white truncate max-w-[100px]">{file.name}</span>
-                      <span className="text-[10px] text-white/40 uppercase">Fichier</span>
+                      <span className="text-xs font-medium text-fg truncate max-w-[100px]">{file.name}</span>
+                      <span className="text-[10px] text-fg-subtle uppercase">Fichier</span>
                     </div>
                   </div>
                 )}
@@ -652,8 +652,8 @@ export const PromptInputBox = React.forwardRef((
                     e.stopPropagation();
                     handleRemoveFile(index);
                   }}
-                  className="absolute -top-1.5 -right-1.5 rounded-full bg-red-500 p-1 opacity-0 group-hover:opacity-100 transition-all shadow-lg scale-90 hover:scale-100">
-                  <X className="h-3 w-3 text-white" />
+                  className="absolute -top-1.5 -right-1.5 rounded-full bg-danger p-1 opacity-0 group-hover:opacity-100 transition-all shadow-lg scale-90 hover:scale-100">
+                  <X className="h-3 w-3 text-fg" />
                 </button>
               </div>
             ))}
@@ -692,7 +692,7 @@ export const PromptInputBox = React.forwardRef((
             <PromptInputAction tooltip="Joindre fichiers (Images, PDF, Texte)">
               <button
                 onClick={() => uploadInputRef.current?.click()}
-                className="flex h-8 w-8 text-[#9CA3AF] cursor-pointer items-center justify-center rounded-full transition-all hover:bg-white/10 hover:text-white"
+                className="flex h-8 w-8 text-[#9CA3AF] cursor-pointer items-center justify-center rounded-full transition-all hover:bg-hover hover:text-fg"
                 disabled={isRecording}>
                 <Paperclip className="h-5 w-5 transition-transform hover:rotate-12" />
                 <input
@@ -716,8 +716,8 @@ export const PromptInputBox = React.forwardRef((
                 className={cn(
                   "rounded-full transition-all flex items-center gap-1 px-2.5 py-1 border h-8",
                   showSearch
-                    ? "bg-white text-black border-white"
-                    : "bg-transparent border-transparent text-[#B4B4B4] hover:bg-white/10 hover:text-white"
+                    ? "bg-ember text-ember-fg border-ember"
+                    : "bg-transparent border-transparent text-[#B4B4B4] hover:bg-hover hover:text-fg"
                 )}>
                 <div className="w-5 h-5 flex items-center justify-center flex-shrink-0">
                   <motion.div
@@ -757,7 +757,7 @@ export const PromptInputBox = React.forwardRef((
                 <Button 
                   variant={isRecording ? "default" : hasContent ? "default" : "ghost"}
                   size="icon"
-                  className={cn("h-9 w-9 transition-all duration-300", hasContent && "bg-white text-black hover:bg-white/90", isRecording && "ring-4 ring-red-500/30 scale-110 bg-red-500 text-white hover:bg-red-600")}
+                  className={cn("h-9 w-9 transition-all duration-300", hasContent && "bg-ember text-ember-fg hover:brightness-110", isRecording && "ring-4 ring-red-500/30 scale-110 bg-danger text-[#fff] hover:bg-danger")}
                   onClick={() => {
                     if (isRecording) {
                       stopVoiceRecording();
