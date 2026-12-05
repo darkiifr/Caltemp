@@ -50,7 +50,7 @@ function WindowsControls() {
   const controls = [
     { label: 'Réduire', icon: Minus, action: () => getAppWindow()?.minimize(), hover: 'hover:bg-hover' },
     { label: 'Agrandir', icon: Square, action: () => getAppWindow()?.toggleMaximize(), hover: 'hover:bg-hover', size: 11 },
-    { label: 'Fermer', icon: X, action: () => getAppWindow()?.close(), hover: 'hover:bg-[#c42b1c] hover:text-white' },
+    { label: 'Fermer', icon: X, action: () => getAppWindow()?.close(), hover: 'hover:bg-[#c42b1c] hover:text-fg' },
   ];
   return (
     <div className="flex h-full" onMouseDown={(e) => e.stopPropagation()}>

@@ -1926,8 +1926,8 @@ function App() {
 
       {currentSettings.unsplashAttribution && (
         <div className="absolute bottom-4 right-4 z-20">
-          <span className="text-xs text-white/50 bg-black/40 px-2 py-1 rounded-md backdrop-blur-md border border-white/5 shadow-lg">
-            Photo by <a href={`${currentSettings.unsplashAttribution.link}?utm_source=caltemp&utm_medium=referral`} target="_blank" rel="noreferrer" className="text-white hover:underline">{currentSettings.unsplashAttribution.name}</a> on <a href="https://unsplash.com/?utm_source=caltemp&utm_medium=referral" target="_blank" rel="noreferrer" className="text-white hover:underline">Unsplash</a>
+          <span className="text-xs text-[#ffffffb3] bg-[#00000066] px-2 py-1 rounded-md backdrop-blur-md border border-[#ffffff14] shadow-lg">
+            Photo by <a href={`${currentSettings.unsplashAttribution.link}?utm_source=caltemp&utm_medium=referral`} target="_blank" rel="noreferrer" className="text-[#fff] hover:underline">{currentSettings.unsplashAttribution.name}</a> on <a href="https://unsplash.com/?utm_source=caltemp&utm_medium=referral" target="_blank" rel="noreferrer" className="text-[#fff] hover:underline">Unsplash</a>
           </span>
         </div>
       )}

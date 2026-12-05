@@ -44,18 +44,18 @@ export default function CustomTimePicker({ value, onChange }) {
             {/* Trigger Input */}
             <div
                 onClick={() => setIsOpen(!isOpen)}
-                className="w-full min-h-11 bg-white/5 border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-white cursor-pointer hover:bg-white/10 transition-colors flex items-center"
+                className="w-full min-h-11 bg-surface-2 border border-line rounded-xl pl-10 pr-4 py-2.5 text-fg cursor-pointer hover:bg-hover transition-colors flex items-center"
             >
                 {value}
             </div>
 
             {/* Dropdown Time Picker */}
             {isOpen && (
-                <div className="absolute top-full left-0 mt-2 w-48 bg-surface border border-white/10 rounded-2xl shadow-2xl p-2 z-50 animate-in zoom-in-95 duration-200 flex h-64 overflow-hidden">
+                <div className="absolute top-full left-0 mt-2 w-48 bg-surface border border-line rounded-2xl shadow-2xl p-2 z-50 animate-in zoom-in-95 duration-200 flex h-64 overflow-hidden">
 
                     {/* Hours Column */}
-                    <div className="flex-1 flex flex-col border-r border-white/5">
-                        <div className="text-center text-xs text-white/40 mb-2 py-1 font-medium uppercase tracking-wider">Heures</div>
+                    <div className="flex-1 flex flex-col border-r border-line">
+                        <div className="text-center text-xs text-fg-subtle mb-2 py-1 font-medium uppercase tracking-wider">Heures</div>
                         <div ref={hoursRef} className="flex-1 overflow-y-auto custom-scrollbar px-1">
                             {hours.map(h => (
                                 <button
@@ -63,7 +63,7 @@ export default function CustomTimePicker({ value, onChange }) {
                                     id={`time-h-${h}`}
                                     key={h}
                                     onClick={() => handleSelectHour(h)}
-                                    className={`w-full py-1.5 rounded-lg text-sm mb-1 transition-colors ${h === hour ? 'bg-blue-600/80 text-white font-bold delay-75 duration-200' : 'text-white/60 hover:bg-white/10'}`}
+                                    className={`w-full py-1.5 rounded-lg text-sm mb-1 transition-colors ${h === hour ? 'bg-ember-soft text-fg font-bold delay-75 duration-200' : 'text-fg-muted hover:bg-hover'}`}
                                 >
                                     {h}
                                 </button>
@@ -73,7 +73,7 @@ export default function CustomTimePicker({ value, onChange }) {
 
                     {/* Minutes Column */}
                     <div className="flex-1 flex flex-col">
-                        <div className="text-center text-xs text-white/40 mb-2 py-1 font-medium uppercase tracking-wider">Mins</div>
+                        <div className="text-center text-xs text-fg-subtle mb-2 py-1 font-medium uppercase tracking-wider">Mins</div>
                         <div ref={minsRef} className="flex-1 overflow-y-auto custom-scrollbar px-1">
                             {allMinutes.map(m => (
                                 <button
@@ -81,7 +81,7 @@ export default function CustomTimePicker({ value, onChange }) {
                                     id={`time-m-${m}`}
                                     key={m}
                                     onClick={() => handleSelectMin(m)}
-                                    className={`w-full py-1.5 rounded-lg text-sm mb-1 transition-colors ${m === min ? 'bg-blue-600/80 text-white font-bold delay-75 duration-200' : 'text-white/60 hover:bg-white/10'}`}
+                                    className={`w-full py-1.5 rounded-lg text-sm mb-1 transition-colors ${m === min ? 'bg-ember-soft text-fg font-bold delay-75 duration-200' : 'text-fg-muted hover:bg-hover'}`}
                                 >
                                     {m}
                                 </button>

@@ -299,18 +299,18 @@ function CalendarView({ events, settings = {}, onAddEvent, onEditEvent, onDelete
                             zoomIn(d, 'month');
                         }}
                         className={`
-                            caltemp-pop-in caltemp-lift p-3 rounded-xl border bg-white/5 hover:bg-white/10 cursor-pointer flex flex-col gap-2
-                            ${isCurrentMonth ? 'border-blue-500/50 bg-blue-500/10' : 'border-white/5'}
+                            caltemp-pop-in caltemp-lift p-3 rounded-xl border bg-surface-2 hover:bg-hover cursor-pointer flex flex-col gap-2
+                            ${isCurrentMonth ? 'border-ember/40 bg-ember-soft' : 'border-line'}
                         `}
                     >
-                        <span className={`text-sm font-bold ${isCurrentMonth ? 'text-blue-400' : 'text-white/90'}`}>
+                        <span className={`text-sm font-bold ${isCurrentMonth ? 'text-ember' : 'text-fg'}`}>
                             {monthName}
                         </span>
                         
                         <div className="grid grid-cols-7 gap-1 text-[8px] text-center">
                              {/* Days Header */}
                             {['L','M','M','J','V','S','D'].map((d, i) => (
-                                <div key={i} className="text-white/30">{d}</div>
+                                <div key={i} className="text-fg-faint">{d}</div>
                             ))}
                             
                             {/* Empty cells */}
@@ -324,8 +324,8 @@ function CalendarView({ events, settings = {}, onAddEvent, onEditEvent, onDelete
                                 const hasEvent = occurrenceIndex.has(currentDate.getFullYear() * 10000 + (monthIndex + 1) * 100 + dayNum);
                                 
                                 return (
-                                    <div key={dayNum} className={`aspect-square flex items-center justify-center rounded-sm transition-colors duration-300 ${hasEvent ? 'bg-white/20' : ''}`}>
-                                        <span className={hasEvent ? 'text-white' : 'text-white/50'}>{dayNum}</span>
+                                    <div key={dayNum} className={`aspect-square flex items-center justify-center rounded-sm transition-colors duration-300 ${hasEvent ? 'bg-surface-3' : ''}`}>
+                                        <span className={hasEvent ? 'text-fg' : 'text-fg-subtle'}>{dayNum}</span>
                                     </div>
                                 );
                             })}
@@ -525,18 +525,18 @@ function CalendarView({ events, settings = {}, onAddEvent, onEditEvent, onDelete
         return (
             <div className="flex-1 overflow-y-auto custom-scrollbar px-4 pb-4">
                 {agendaDays.length === 0 ? (
-                    <div className="h-full flex items-center justify-center text-white/40">Aucun événement sur cette période.</div>
+                    <div className="h-full flex items-center justify-center text-fg-subtle">Aucun événement sur cette période.</div>
                 ) : (
                     <div className="mx-auto grid w-full max-w-4xl gap-5">
-                        <div className="rounded-2xl border border-white/5 bg-white/[0.04] px-4 py-3 text-sm text-white/55">
+                        <div className="rounded-2xl border border-line bg-surface px-4 py-3 text-sm text-fg-muted">
                             Vue liste : seuls les jours avec événements sont affichés, à partir de la date sélectionnée.
                         </div>
                         {agendaDays.map(day => (
                             <section key={day.date.toISOString()} className="grid gap-2">
-                                <div className="flex items-center gap-3 text-xs uppercase tracking-widest text-white/35">
-                                    <span className="h-px flex-1 bg-white/10" />
+                                <div className="flex items-center gap-3 text-xs uppercase tracking-widest text-fg-subtle">
+                                    <span className="h-px flex-1 bg-line" />
                                     <span>{formatEventDate(day.date, settings, { includeTime: false })}</span>
-                                    <span className="h-px flex-1 bg-white/10" />
+                                    <span className="h-px flex-1 bg-line" />
                                 </div>
                                 <div className="grid gap-2">
                                     {day.events.map((event, idx) => (
@@ -544,16 +544,16 @@ function CalendarView({ events, settings = {}, onAddEvent, onEditEvent, onDelete
                                             key={`${event.id}-${event.date}`}
                                             onClick={() => onEditEvent(event)}
                                             style={staggerDelay(idx, 40)}
-                                            className="caltemp-event-in caltemp-lift w-full text-left p-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/5 flex items-center gap-4"
+                                            className="caltemp-event-in caltemp-lift w-full text-left p-4 rounded-xl bg-surface-2 hover:bg-hover border border-line flex items-center gap-4"
                                         >
                                             <div className="w-1.5 self-stretch rounded-full" style={{ backgroundColor: event.color || categoryLegend[event.category]?.color || '#60a5fa' }} />
                                             <div className="flex-1 min-w-0">
-                                                <div className="font-semibold text-white truncate">{event.title}</div>
-                                                <div className="text-xs text-white/50 mt-1">
+                                                <div className="font-semibold text-fg truncate">{event.title}</div>
+                                                <div className="text-xs text-fg-subtle mt-1">
                                                     {new Date(event.date).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
                                                 </div>
                                             </div>
-                                            <span className="text-[11px] px-2 py-1 rounded-full border border-white/10 text-white/60">
+                                            <span className="text-[11px] px-2 py-1 rounded-full border border-line text-fg-muted">
                                                 {categoryLegend[event.category]?.label || event.category}
                                             </span>
                                         </button>
@@ -598,14 +598,14 @@ function CalendarView({ events, settings = {}, onAddEvent, onEditEvent, onDelete
             <div className="flex-1 overflow-y-auto custom-scrollbar p-4">
                 <div className="mx-auto grid w-full max-w-5xl gap-4 lg:grid-cols-3">
                     {sections.map((section, sectionIndex) => (
-                        <section key={section.title} className="rounded-2xl border border-white/5 bg-white/[0.04] p-4">
+                        <section key={section.title} className="rounded-2xl border border-line bg-surface p-4">
                             <div className="mb-4">
-                                <h3 className="text-base font-semibold text-white">{section.title}</h3>
-                                <p className="mt-1 text-xs text-white/40">{section.hint}</p>
+                                <h3 className="text-base font-semibold text-fg">{section.title}</h3>
+                                <p className="mt-1 text-xs text-fg-subtle">{section.hint}</p>
                             </div>
                             <div className="grid gap-3">
                                 {section.events.length === 0 ? (
-                                    <div className="rounded-xl border border-dashed border-white/10 p-4 text-sm text-white/35">
+                                    <div className="rounded-xl border border-dashed border-line p-4 text-sm text-fg-subtle">
                                         Rien à gérer dans ce bloc.
                                     </div>
                                 ) : section.events.map((event, index) => (
@@ -613,14 +613,14 @@ function CalendarView({ events, settings = {}, onAddEvent, onEditEvent, onDelete
                                         key={`${event.id}-${event.date}`}
                                         onClick={() => onEditEvent(event)}
                                         style={staggerDelay(sectionIndex * 2 + index, 40)}
-                                        className={`caltemp-event-in caltemp-lift text-left rounded-xl border p-4 ${sectionIndex === 0 && index === 0 ? 'bg-white/12 border-white/20' : 'bg-white/5 border-white/5 hover:bg-white/10'}`}
+                                        className={`caltemp-event-in caltemp-lift text-left rounded-xl border p-4 ${sectionIndex === 0 && index === 0 ? 'bg-surface-3 border-line-strong' : 'bg-surface-2 border-line hover:bg-hover'}`}
                                     >
                                         <div className="flex items-center gap-3">
                                             <span className="w-3 h-3 shrink-0 rounded-full" style={{ backgroundColor: event.color || categoryLegend[event.category]?.color || '#60a5fa' }} />
-                                            <span className="text-xs uppercase tracking-widest text-white/40">{formatEventDate(event.date, settings)}</span>
+                                            <span className="text-xs uppercase tracking-widest text-fg-subtle">{formatEventDate(event.date, settings)}</span>
                                         </div>
-                                        <div className="mt-3 text-lg font-semibold text-white">{event.title}</div>
-                                        {event.description && <p className="mt-2 line-clamp-3 text-sm text-white/50">{event.description}</p>}
+                                        <div className="mt-3 text-lg font-semibold text-fg">{event.title}</div>
+                                        {event.description && <p className="mt-2 line-clamp-3 text-sm text-fg-subtle">{event.description}</p>}
                                     </button>
                                 ))}
                             </div>
@@ -671,30 +671,30 @@ function CalendarView({ events, settings = {}, onAddEvent, onEditEvent, onDelete
         return (
             <div className="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-6">
                 <div className="grid grid-cols-3 gap-3">
-                    <div className="rounded-xl border border-white/5 bg-white/[0.06] p-4">
-                        <div className="text-xs uppercase tracking-widest text-white/35">Événements</div>
-                        <div className="mt-2 text-3xl font-bold text-white">{totalEvents}</div>
+                    <div className="rounded-xl border border-line bg-surface-2 p-4">
+                        <div className="text-xs uppercase tracking-widest text-fg-subtle">Événements</div>
+                        <div className="mt-2 text-3xl font-bold text-fg">{totalEvents}</div>
                     </div>
-                    <div className="rounded-xl border border-white/5 bg-white/[0.06] p-4">
-                        <div className="text-xs uppercase tracking-widest text-white/35">Charge</div>
-                        <div className="mt-2 text-3xl font-bold text-white">{totalHours} h</div>
+                    <div className="rounded-xl border border-line bg-surface-2 p-4">
+                        <div className="text-xs uppercase tracking-widest text-fg-subtle">Charge</div>
+                        <div className="mt-2 text-3xl font-bold text-fg">{totalHours} h</div>
                     </div>
-                    <div className="rounded-xl border border-white/5 bg-white/[0.06] p-4">
-                        <div className="text-xs uppercase tracking-widest text-white/35">Jour le plus dense</div>
-                        <div className="mt-2 text-lg font-semibold text-white">
+                    <div className="rounded-xl border border-line bg-surface-2 p-4">
+                        <div className="text-xs uppercase tracking-widest text-fg-subtle">Jour le plus dense</div>
+                        <div className="mt-2 text-lg font-semibold text-fg">
                             {formatEventDate(busiestDay.date, settings, { includeTime: false })}
                         </div>
                     </div>
                 </div>
 
                 <div>
-                    <h3 className="text-sm uppercase tracking-widest text-white/40 mb-3">Charge de la semaine</h3>
-                    <div className="grid grid-cols-7 gap-2 rounded-2xl border border-white/5 bg-black/20 p-3">
+                    <h3 className="text-sm uppercase tracking-widest text-fg-subtle mb-3">Charge de la semaine</h3>
+                    <div className="grid grid-cols-7 gap-2 rounded-2xl border border-line bg-canvas p-3">
                         {stats.days.map(day => (
-                            <div key={day.date} className="rounded-xl border border-white/5 bg-white/5 p-3 min-h-32 flex flex-col justify-between">
+                            <div key={day.date} className="rounded-xl border border-line bg-surface-2 p-3 min-h-32 flex flex-col justify-between">
                                 <div>
-                                    <span className="text-xs text-white/40">{formatEventDate(day.date, settings, { includeTime: false })}</span>
-                                    <div className="mt-1 text-sm font-semibold text-white">{new Date(day.date).getDate()}</div>
+                                    <span className="text-xs text-fg-subtle">{formatEventDate(day.date, settings, { includeTime: false })}</span>
+                                    <div className="mt-1 text-sm font-semibold text-fg">{new Date(day.date).getDate()}</div>
                                 </div>
                                 <div
                                     className="h-14 rounded-lg transition-[background-color] duration-500 shadow-inner"
@@ -703,24 +703,24 @@ function CalendarView({ events, settings = {}, onAddEvent, onEditEvent, onDelete
                                         boxShadow: day.load ? 'inset 0 0 22px rgba(255,255,255,0.08)' : undefined,
                                     }}
                                 />
-                                <span className="text-xs text-white/70">{Math.round(day.load / 60)} h · {day.count}</span>
+                                <span className="text-xs text-fg-muted">{Math.round(day.load / 60)} h · {day.count}</span>
                             </div>
                         ))}
                     </div>
                 </div>
                 <div>
-                    <h3 className="text-sm uppercase tracking-widest text-white/40 mb-3">Répartition</h3>
+                    <h3 className="text-sm uppercase tracking-widest text-fg-subtle mb-3">Répartition</h3>
                     <div className="grid gap-3">
                         {categoryEntries.map(([key, meta]) => (
-                            <div key={key} className="rounded-xl border border-white/5 bg-white/5 p-3">
+                            <div key={key} className="rounded-xl border border-line bg-surface-2 p-3">
                                 <div className="flex items-center justify-between gap-3">
                                     <div className="flex min-w-0 items-center gap-2">
                                         <span className="w-2.5 h-2.5 shrink-0 rounded-full" style={{ backgroundColor: meta.color }} />
-                                        <span className="truncate text-sm text-white">{meta.label}</span>
+                                        <span className="truncate text-sm text-fg">{meta.label}</span>
                                     </div>
-                                    <span className="text-sm font-semibold text-white/80">{stats.byCategory[key] || 0}</span>
+                                    <span className="text-sm font-semibold text-fg">{stats.byCategory[key] || 0}</span>
                                 </div>
-                                <div className="mt-3 h-2 rounded-full bg-white/5 overflow-hidden">
+                                <div className="mt-3 h-2 rounded-full bg-surface-2 overflow-hidden">
                                     <div
                                         className="caltemp-bar h-full w-full rounded-full"
                                         style={{
@@ -768,7 +768,7 @@ function CalendarView({ events, settings = {}, onAddEvent, onEditEvent, onDelete
                     {view === 'focus' && renderFocusView()}
                     {view === 'stats' && renderStatsView()}
                     {view === 'map' && (
-                        <Suspense fallback={<div className="flex-1 animate-pulse rounded-xl bg-white/[0.03]" />}>
+                        <Suspense fallback={<div className="flex-1 animate-pulse rounded-xl bg-surface" />}>
                             <RemindersMap
                                 events={events}
                                 settings={settings}

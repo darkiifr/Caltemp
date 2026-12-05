@@ -69,7 +69,7 @@ export default function CustomDatePicker({ value, onChange }) {
             {/* Trigger Input */}
             <div
                 onClick={() => setIsOpen(!isOpen)}
-                className="w-full min-h-11 bg-white/5 border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-white cursor-pointer hover:bg-white/10 transition-colors flex items-center"
+                className="w-full min-h-11 bg-surface-2 border border-line rounded-xl pl-10 pr-4 py-2.5 text-fg cursor-pointer hover:bg-hover transition-colors flex items-center"
             >
                 {value ? new Date(value).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Sélectionner une date'}
             </div>
@@ -81,7 +81,7 @@ export default function CustomDatePicker({ value, onChange }) {
                         <button type="button" onClick={handlePrevMonth} className={DATE_PICKER_NAV_BUTTON_CLASS}>
                             <ChevronLeft size={16} />
                         </button>
-                        <span className="font-semibold text-white capitalize">
+                        <span className="font-semibold text-fg capitalize">
                             {MONTHS[month]} {year}
                         </span>
                         <button type="button" onClick={handleNextMonth} className={DATE_PICKER_NAV_BUTTON_CLASS}>
@@ -91,7 +91,7 @@ export default function CustomDatePicker({ value, onChange }) {
 
                     <div className="grid grid-cols-7 gap-1 mb-2">
                         {DAYS.map(d => (
-                            <div key={d} className="text-center text-xs text-white/40 font-medium">
+                            <div key={d} className="text-center text-xs text-fg-subtle font-medium">
                                 {d}
                             </div>
                         ))}
@@ -108,7 +108,7 @@ export default function CustomDatePicker({ value, onChange }) {
                                     onClick={() => handleSelectDay(d)}
                                     className={`
                                         ${DATE_PICKER_DAY_BUTTON_CLASS}
-                                        ${isSelected ? '!bg-blue-600 text-white font-bold' : 'text-white/80 hover:bg-white/10'}
+                                        ${isSelected ? '!bg-ember text-ember-fg font-bold' : 'text-fg hover:bg-hover'}
                                     `}
                                 >
                                     {d}

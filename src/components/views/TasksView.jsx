@@ -53,7 +53,7 @@ const TaskItem = memo(function TaskItem({ task, now, expanded, onExpand, onToggl
           onClick={() => onToggle(task)}
           className={cn(
             'ct-press flex h-[17px] w-[17px] shrink-0 items-center justify-center rounded-full transition-colors',
-            task.done ? 'bg-success text-white' : task.priority === 3 ? 'shadow-[inset_0_0_0_1.5px_var(--ct-danger)]' : task.priority === 2 ? 'shadow-[inset_0_0_0_1.5px_var(--ct-warning)]' : 'shadow-[inset_0_0_0_1.5px_var(--ct-fg-faint)]',
+            task.done ? 'bg-success text-fg' : task.priority === 3 ? 'shadow-[inset_0_0_0_1.5px_var(--ct-danger)]' : task.priority === 2 ? 'shadow-[inset_0_0_0_1.5px_var(--ct-warning)]' : 'shadow-[inset_0_0_0_1.5px_var(--ct-fg-faint)]',
           )}
         >
           {task.done && <Check size={11} strokeWidth={3} />}

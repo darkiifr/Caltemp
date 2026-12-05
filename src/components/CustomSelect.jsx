@@ -28,14 +28,14 @@ export default function CustomSelect({ value, options, onChange, ariaLabel, clas
         aria-label={ariaLabel}
         aria-expanded={isOpen}
         onClick={() => setIsOpen(open => !open)}
-        className="w-full min-h-11 rounded-xl border border-white/10 bg-white/[0.06] px-3 py-2 text-left text-white outline-none transition-colors hover:bg-white/[0.09] focus:ring-2 focus:ring-blue-500/50 flex items-center justify-between gap-3"
+        className="w-full min-h-11 rounded-xl border border-line bg-surface-2 px-3 py-2 text-left text-fg outline-none transition-colors hover:bg-hover focus:ring-2 focus:ring-ember/50 flex items-center justify-between gap-3"
       >
         <span className="flex min-w-0 items-center gap-2">
           {selected?.color && <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: selected.color }} />}
-          {selected?.icon && <span className="shrink-0 text-white/50">{selected.icon}</span>}
+          {selected?.icon && <span className="shrink-0 text-fg-subtle">{selected.icon}</span>}
           <span className="truncate">{selected?.label || 'Sélectionner'}</span>
         </span>
-        <ChevronDown size={16} className={`shrink-0 text-white/40 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+        <ChevronDown size={16} className={`shrink-0 text-fg-subtle transition-transform ${isOpen ? 'rotate-180' : ''}`} />
       </button>
 
       {isOpen && (
@@ -49,13 +49,13 @@ export default function CustomSelect({ value, options, onChange, ariaLabel, clas
                 setIsOpen(false);
               }}
               className={`w-full rounded-lg px-3 py-2 text-left text-sm transition-colors flex items-center gap-2 ${
-                option.value === value ? 'bg-white/12 text-white' : 'text-white/70 hover:bg-white/8 hover:text-white'
+                option.value === value ? 'bg-surface-3 text-fg' : 'text-fg-muted hover:bg-hover hover:text-fg'
               }`}
             >
               {option.color && <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: option.color }} />}
-              {option.icon && <span className="shrink-0 text-white/50">{option.icon}</span>}
+              {option.icon && <span className="shrink-0 text-fg-subtle">{option.icon}</span>}
               <span className="min-w-0 flex-1 truncate">{option.label}</span>
-              {option.value === value && <Check size={14} className="shrink-0 text-blue-300" />}
+              {option.value === value && <Check size={14} className="shrink-0 text-ember" />}
             </button>
           ))}
         </div>
