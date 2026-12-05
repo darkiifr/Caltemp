@@ -10,6 +10,7 @@ export const DEFAULT_CATEGORY_LEGEND = {
 import { normalizeIcsSources } from './icsSources';
 import { normalizeAiUsageStats } from './aiUsage';
 import { DEFAULT_LOCAL_AI_SETTINGS, normalizeLocalAiSettings } from './localAiSettings';
+import { DEFAULT_AI_PROVIDER_SETTINGS, normalizeAiProviderSettings } from './aiProviderSettings';
 
 export const DEFAULT_SETTINGS = {
   theme: 'dark',
@@ -42,6 +43,7 @@ export const DEFAULT_SETTINGS = {
   },
   aiUsageStats: normalizeAiUsageStats(),
   localAi: DEFAULT_LOCAL_AI_SETTINGS,
+  aiProvider: DEFAULT_AI_PROVIDER_SETTINGS,
 };
 
 const CATEGORY_KEYWORDS = [
@@ -83,6 +85,7 @@ export function normalizeSettings(settings = {}) {
     themes: safeSettings.themes || [],
     aiUsageStats: normalizeAiUsageStats(safeSettings.aiUsageStats),
     localAi: normalizeLocalAiSettings(safeSettings.localAi),
+    aiProvider: normalizeAiProviderSettings(safeSettings.aiProvider),
     soundConfig: {
       ...DEFAULT_SETTINGS.soundConfig,
       ...(safeSettings.soundConfig || {}),
