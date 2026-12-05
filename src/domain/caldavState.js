@@ -10,7 +10,10 @@ export const CALDAV_PUSHED_FIELDS = ['title', 'date', 'durationMinutes', 'allDay
 
 // FNV-1a of the fields Caltemp pushes.
 export function hashSyncedFields(event) {
-  const input = JSON.stringify(CALDAV_PUSHED_FIELDS.map(field => event[field] ?? null));
+  const values = CALDAV_PUSHED_FIELDS.map(field => event[field] ?? null);
+  // Appended only when set, so hashes of events without exceptions are unchanged.
+  if (event.exdates?.length) values.push(event.exdates);
+  const input = JSON.stringify(values);
   let hash = 0x811c9dc5;
   for (let i = 0; i < input.length; i += 1) {
     hash ^= input.charCodeAt(i);

@@ -178,7 +178,91 @@ export function normalizeEvent(event = {}, settings = {}) {
     taskId: event.taskId || null,
     kind: event.kind || null,
     ...(event.caldav && typeof event.caldav === 'object' && { caldav: event.caldav }),
+    ...(event.recurrenceOf && { recurrenceOf: event.recurrenceOf }),
+    ...exdatesField(event),
   };
+}
+
+/**
+ * Excluded occurrences of a series (iCalendar EXDATE), as the local start time
+ * of each skipped occurrence in epoch milliseconds. Only present when non-empty
+ * so plain events keep their shape.
+ */
+export function normalizeExdates(value) {
+  if (!Array.isArray(value)) return [];
+  const times = value
+    .map(item => (typeof item === 'number' ? item : new Date(item).getTime()))
+    .filter(Number.isFinite);
+  return Array.from(new Set(times)).sort((a, b) => a - b);
+}
+
+function exdatesField(event) {
+  if (!event.recurrence || event.recurrence === 'none') return {};
+  const exdates = normalizeExdates(event.exdates);
+  return exdates.length ? { exdates } : {};
+}
+
+const exdateSets = new WeakMap();
+function isExcluded(event, time) {
+  if (!event.exdates?.length) return false;
+  let set = exdateSets.get(event);
+  if (!set) {
+    set = new Set(event.exdates);
+    exdateSets.set(event, set);
+  }
+  return set.has(time);
+}
+
+function occurrenceStart(occurrenceDate) {
+  const date = new Date(occurrenceDate);
+  date.setMilliseconds(0);
+  return date;
+}
+
+/**
+ * Removes one occurrence from a series (adds an EXDATE). Returns the updated
+ * series; a non-recurring event is returned unchanged.
+ */
+export function excludeOccurrence(series, occurrenceDate) {
+  if (!series?.recurrence || series.recurrence === 'none') return series;
+  const time = occurrenceStart(occurrenceDate).getTime();
+  return { ...series, exdates: normalizeExdates([...(series.exdates || []), time]) };
+}
+
+/**
+ * Turns one occurrence of a series into a standalone event (like a moved
+ * Google/Outlook instance): the series gets an EXDATE, the exception keeps the
+ * series' details plus `patch`, and remembers its series in `recurrenceOf`.
+ * Exceptions on CalDAV series become a new object on the same calendar.
+ */
+export function detachOccurrence(series, occurrenceDate, patch = {}, { id } = {}) {
+  const updatedSeries = excludeOccurrence(series, occurrenceDate);
+  const exception = {
+    ...series,
+    ...patch,
+    id: id || crypto.randomUUID?.() || `${Date.now()}-${Math.random()}`,
+    date: patch.date || occurrenceStart(occurrenceDate).toISOString(),
+    recurrence: 'none',
+    recurrenceOf: series.id,
+    notifiedOccurrences: {},
+    reminderSnoozes: {},
+  };
+  delete exception.exdates;
+  delete exception.originalDate;
+  delete exception.occurrenceKey;
+  // A new object on the server: the series keeps its UID and href.
+  delete exception.uid;
+  delete exception.externalId;
+  delete exception.importKey;
+  delete exception.sequence;
+  if (series.caldav) exception.caldav = { accountId: series.caldav.accountId, href: null };
+  if (series.source === 'ics-url') {
+    exception.source = 'local';
+    exception.importSourceId = null;
+    exception.importSourceLabel = '';
+    exception.localOverrides = [];
+  }
+  return { series: updatedSeries, exception };
 }
 
 export function normalizeGeo(geo) {
@@ -274,7 +358,9 @@ export function getOccurrencesOnDate(events, targetDate) {
       occurs = targetM === evDate.getMonth() && targetD === yearlyDayFor(evDate, targetY);
     }
 
-    if (occurs) result.push(buildOccurrence(event, evDate, targetY, targetM, targetD));
+    if (occurs && !isExcluded(event, new Date(targetY, targetM, targetD, evDate.getHours(), evDate.getMinutes(), evDate.getSeconds(), 0).getTime())) {
+      result.push(buildOccurrence(event, evDate, targetY, targetM, targetD));
+    }
   }
 
   return result.sort(byOccurrenceDate);
@@ -291,6 +377,7 @@ class OccurrenceIndex {
 
   add(key, event, evDate, y, m, d) {
     const time = new Date(y, m, d, evDate.getHours(), evDate.getMinutes(), evDate.getSeconds(), 0).getTime();
+    if (isExcluded(event, time)) return;
     const bucket = this.pending.get(key);
     const entry = { event, evDate, y, m, d, time };
     if (bucket) bucket.push(entry);
@@ -392,8 +479,8 @@ export function buildOccurrenceIndex(events, rangeStart, rangeEnd) {
 export function getNextOccurrence(event, now = new Date()) {
   const normalized = normalizeEventCached(event);
   const evDate = new Date(normalized.originalDate || normalized.date);
-  if (evDate >= now) return evDate;
-  if (!normalized.recurrence || normalized.recurrence === 'none') return null;
+  if (!normalized.recurrence || normalized.recurrence === 'none') return evDate >= now ? evDate : null;
+  if (evDate >= now && !isExcluded(normalized, occurrenceStart(evDate).getTime())) return evDate;
 
   const candidate = new Date(
     now.getFullYear(),
@@ -405,7 +492,8 @@ export function getNextOccurrence(event, now = new Date()) {
   );
   if (candidate < now) candidate.setDate(candidate.getDate() + 1);
 
-  for (let guard = 0; guard < 370; guard += 1) {
+  if (candidate < evDate) candidate.setTime(new Date(evDate.getFullYear(), evDate.getMonth(), evDate.getDate(), evDate.getHours(), evDate.getMinutes(), evDate.getSeconds()).getTime() + 86400000);
+  for (let guard = 0; guard < 370 * 3; guard += 1) {
     let isValid = false;
     if (normalized.recurrence === 'daily') {
       isValid = true;
@@ -419,7 +507,7 @@ export function getNextOccurrence(event, now = new Date()) {
         && candidate.getDate() === yearlyDayFor(evDate, candidate.getFullYear());
     }
 
-    if (isValid) return candidate;
+    if (isValid && candidate >= evDate && !isExcluded(normalized, candidate.getTime())) return candidate;
     candidate.setDate(candidate.getDate() + 1);
   }
 

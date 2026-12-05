@@ -22,7 +22,7 @@ import { clearDiscordPresence, updateDiscordPresence } from "./services/discordR
 import { consumeRuntimeSession, saveRuntimeSession } from "./services/runtimeSession";
 
 import { playRingtone, playNotificationSound, configureSounds, resumeAudioContext } from "./utils/sound";
-import { formatEventDate, normalizeEvent, normalizeEvents, normalizeSettings } from "./domain/events";
+import { detachOccurrence, excludeOccurrence, formatEventDate, normalizeEvent, normalizeEvents, normalizeSettings } from "./domain/events";
 import { recordAiUsage } from "./domain/aiUsage";
 import { applyIcsImportOptions, normalizeWebcalUrl } from "./domain/icsImport";
 import { mergeImportedEvents } from "./domain/calendarImport";
@@ -77,6 +77,9 @@ function getIcsFetcher() {
   const fetcher = window.__TAURI_INTERNALS__ ? tauriFetch : globalThis.fetch;
   return typeof fetcher === 'function' ? fetcher : null;
 }
+
+const isSeriesEvent = (event) => Boolean(event?.recurrence && event.recurrence !== 'none');
+const occurrenceLabel = (date) => new Date(date).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
 
 function App() {
   const [events, setEvents] = useState([]);
@@ -626,6 +629,11 @@ function App() {
     // Editors only send the fields they show: keep everything else (source,
     // import keys, location, geo...) so subscribed events stay linked to their feed.
     if (draft.caldav === null) delete draft.caldav;
+    // Moving a series start moves its excluded occurrences with it.
+    if (existingEvent?.exdates?.length && newEvent.date && isSeriesEvent(draft) && !newEvent.exdates) {
+      const delta = new Date(newEvent.date).getTime() - new Date(existingEvent.originalDate || existingEvent.date).getTime();
+      if (delta) draft.exdates = existingEvent.exdates.map(time => time + delta);
+    }
     let normalizedEvent = normalizeEvent(draft, settingsRef.current);
     if (existingEvent?.source === 'ics-url') {
       const { diffEventFields } = await loadIcsSync();
@@ -657,7 +665,17 @@ function App() {
     return updatedEvents;
   }, [commitUserEvents, showFlash]);
 
-  const handleSaveEvent = useCallback((newEvent) => saveEventInternal(newEvent), [saveEventInternal]);
+  const handleSaveEvent = useCallback((newEvent, { scope = 'series', occurrenceDate = null } = {}) => {
+    if (scope === 'occurrence' && occurrenceDate) {
+      const patch = { ...newEvent };
+      delete patch.id;
+      delete patch.recurrence;
+      return saveOccurrenceRef.current?.(newEvent.id, occurrenceDate, patch);
+    }
+    return saveEventInternal(newEvent);
+  }, [saveEventInternal]);
+  // saveOccurrence is declared further down (it needs the undo handlers).
+  const saveOccurrenceRef = useRef(null);
 
   const handleImportEvents = async (importedEvents, importOptions = {}) => {
     const sourceId = importOptions.sourceId || '';
@@ -922,9 +940,61 @@ function App() {
     };
   }, [isLoaded, syncDueIcsSources]);
 
-  const handleDeleteEvent = useCallback(async (eventId) => {
+  // --- Recurring series: one occurrence at a time ---------------------------
+  /** Detaches one occurrence of a series with `patch` applied (EXDATE + standalone event). */
+  const saveOccurrence = useCallback(async (seriesId, occurrenceDate, patch, { label, source = 'user', silent = false } = {}) => {
+    const base = eventsRef.current.find(event => event.id === seriesId);
+    if (!base || !isSeriesEvent(base)) return null;
+    if (base.caldav?.readOnly) {
+      showFlash('Cet événement provient d’un agenda en lecture seule.');
+      return null;
+    }
+    const { series, exception } = detachOccurrence(base, occurrenceDate, patch);
+    if (base.source === 'ics-url') {
+      series.localOverrides = Array.from(new Set([...(base.localOverrides || []), 'exdates']));
+    }
+    const normalizedSeries = normalizeEvent(series, settingsRef.current);
+    const normalizedException = normalizeEvent(exception, settingsRef.current);
+    const next = [...eventsRef.current.map(event => (event.id === base.id ? normalizedSeries : event)), normalizedException];
+    await commitUserEvents(next, {
+      label: label || `Modification de « ${base.title} » (${occurrenceLabel(occurrenceDate)})`,
+      source,
+    });
+    extensionManagerRef.current?.emit('calendar:event-updated', { event: normalizedSeries });
+    extensionManagerRef.current?.emit('calendar:event-created', { event: normalizedException });
+    if (!silent) showFlash(`Modifié : ${normalizedException.title} · cette occurrence seulement`, { label: 'Annuler', run: handleUndo });
+    return normalizedException;
+  }, [commitUserEvents, handleUndo, showFlash]);
+
+  saveOccurrenceRef.current = saveOccurrence;
+
+  /** Removes one occurrence of a series (EXDATE), keeping the rest. */
+  const deleteOccurrence = useCallback(async (seriesId, occurrenceDate) => {
+    const base = eventsRef.current.find(event => event.id === seriesId);
+    if (!base || !isSeriesEvent(base)) return;
+    if (base.caldav?.readOnly) {
+      showFlash('Cet événement provient d’un agenda en lecture seule.');
+      return;
+    }
+    const excluded = excludeOccurrence(base, occurrenceDate);
+    if (base.source === 'ics-url') {
+      excluded.localOverrides = Array.from(new Set([...(base.localOverrides || []), 'exdates']));
+    }
+    const normalized = normalizeEvent(excluded, settingsRef.current);
+    await commitUserEvents(eventsRef.current.map(event => (event.id === base.id ? normalized : event)), {
+      label: `Suppression de « ${base.title} » (${occurrenceLabel(occurrenceDate)})`,
+    });
+    extensionManagerRef.current?.emit('calendar:event-updated', { event: normalized });
+    showFlash(`Supprimé : ${base.title} · ${occurrenceLabel(occurrenceDate)}`, { label: 'Annuler', run: handleUndo });
+  }, [commitUserEvents, handleUndo, showFlash]);
+
+  const handleDeleteEvent = useCallback(async (eventId, { occurrenceDate = null } = {}) => {
     const deleted = eventsRef.current.find(e => e.id === eventId);
     if (!deleted) return;
+    if (occurrenceDate && isSeriesEvent(deleted)) {
+      await deleteOccurrence(eventId, occurrenceDate);
+      return;
+    }
     const updatedEvents = eventsRef.current.filter(e => e.id !== eventId);
     await commitUserEvents(updatedEvents, { label: `Suppression de « ${deleted.title} »` });
     showFlash(`Supprimé : ${deleted.title}`, { label: 'Annuler', run: handleUndo });
@@ -941,7 +1011,7 @@ function App() {
         }));
       }
     }
-  }, [commitUserEvents, handleUndo, persistSettings, showFlash]);
+  }, [commitUserEvents, deleteOccurrence, handleUndo, persistSettings, showFlash]);
 
   const handleEditEvent = useCallback((event, element = null) => {
     // The clicked card morphs into the editor where View Transitions are supported:
@@ -958,6 +1028,24 @@ function App() {
   }, []);
 
   /** Drag, resize or keyboard move from a time grid. Moving an occurrence shifts its series. */
+  /** Shifts a whole series by the occurrence's delta; `withoutId` drops a just-detached exception. */
+  const moveSeries = useCallback(async (base, occurrenceDate, newStart, durationMinutes, { withoutId = null } = {}) => {
+    const delta = new Date(newStart).getTime() - new Date(occurrenceDate).getTime();
+    const resized = Number(durationMinutes) && Number(durationMinutes) !== Number(base.durationMinutes);
+    const moved = normalizeEvent({
+      ...base,
+      date: new Date(new Date(base.originalDate || base.date).getTime() + delta).toISOString(),
+      // Excluded occurrences move with the series.
+      ...(base.exdates?.length && { exdates: base.exdates.map(time => time + delta) }),
+      ...(resized && { durationMinutes: Number(durationMinutes) }),
+    }, settingsRef.current);
+    const next = eventsRef.current
+      .filter(event => event.id !== withoutId)
+      .map(event => (event.id === base.id ? moved : event));
+    await commitUserEvents(next, { label: `${delta ? 'Déplacement' : 'Durée'} de « ${base.title} » (série)` });
+    extensionManagerRef.current?.emit('calendar:event-updated', { event: moved });
+  }, [commitUserEvents]);
+
   const handleMoveEvent = useCallback(async (occurrence, newStart, durationMinutes) => {
     const base = eventsRef.current.find(event => event.id === occurrence.id);
     if (!base) return;
@@ -965,19 +1053,35 @@ function App() {
       showFlash('Cet événement provient d’un agenda en lecture seule.');
       return;
     }
+    const when = new Date(newStart).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const duration = Number(durationMinutes) || Number(base.durationMinutes) || 60;
+
+    if (isSeriesEvent(base)) {
+      // Dragging moves what you see: this occurrence. The whole series is one click away.
+      const exception = await saveOccurrence(base.id, occurrence.date, {
+        date: new Date(newStart).toISOString(),
+        durationMinutes: duration,
+      }, { label: `Déplacement de « ${base.title} » (${occurrenceLabel(occurrence.date)})`, silent: true });
+      if (!exception) return;
+      showFlash(`${base.title} · ${when} · cette occurrence`, {
+        label: 'Toute la série',
+        run: async () => {
+          await moveSeries(base, occurrence.date, newStart, duration, { withoutId: exception.id });
+          showFlash(`${base.title} · toute la série déplacée`, { label: 'Annuler', run: handleUndo });
+        },
+      });
+      return exception.id;
+    }
+
     const delta = new Date(newStart).getTime() - new Date(occurrence.date).getTime();
-    const baseDate = new Date(new Date(base.originalDate || base.date).getTime() + delta);
     const resized = Number(durationMinutes) && Number(durationMinutes) !== Number(base.durationMinutes);
-    const isSeries = base.recurrence && base.recurrence !== 'none';
     await saveEventInternal(
-      { ...base, date: baseDate.toISOString(), ...(resized && { durationMinutes: Number(durationMinutes) }) },
-      { label: `${delta ? 'Déplacement' : 'Durée'} de « ${base.title} »${isSeries ? ' (série)' : ''}`, silent: true },
+      { ...base, date: new Date(new Date(base.date).getTime() + delta).toISOString(), ...(resized && { durationMinutes: Number(durationMinutes) }) },
+      { label: `${delta ? 'Déplacement' : 'Durée'} de « ${base.title} »`, silent: true },
     );
-    showFlash(
-      `${base.title} · ${new Date(newStart).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}${isSeries && delta ? ' · toute la série' : ''}`,
-      { label: 'Annuler', run: handleUndo },
-    );
-  }, [handleUndo, saveEventInternal, showFlash]);
+    showFlash(`${base.title} · ${when}`, { label: 'Annuler', run: handleUndo });
+    return base.id;
+  }, [handleUndo, moveSeries, saveEventInternal, saveOccurrence, showFlash]);
 
   // --- CalDAV accounts (applied immediately, outside the settings form) ----
   const addCaldavAccount = useCallback(async (account, password) => {

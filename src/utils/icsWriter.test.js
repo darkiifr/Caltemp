@@ -3,6 +3,17 @@ import { eventsToICalendar, foldLine, patchICalendarObject } from './icsWriter';
 import { parseICS } from './ics';
 
 describe('icsWriter', () => {
+  it('round-trips excluded occurrences of a native series as EXDATE', () => {
+    const start = new Date(2026, 11, 7, 9, 0);
+    const skipped = new Date(2026, 11, 14, 9, 0).getTime();
+    const ics = eventsToICalendar([{
+      id: 'w', title: 'Hebdo', date: start.toISOString(), durationMinutes: 30, recurrence: 'weekly', exdates: [skipped],
+    }]);
+    expect(ics).toMatch(/EXDATE:\d{8}T\d{6}Z/);
+    const [event] = parseICS(ics, { now: new Date(2026, 11, 1) });
+    expect(event).toMatchObject({ recurrence: 'weekly', exdates: [skipped] });
+  });
+
   it('round-trips through the parser with escaping, duration and recurrence', () => {
     const ics = eventsToICalendar([{
       id: '1', title: 'Point; budget, Q4', description: 'Ligne 1\nLigne 2', location: 'Salle B',

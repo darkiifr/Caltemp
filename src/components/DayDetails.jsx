@@ -178,11 +178,19 @@ function DayDetails({ date, events, holiday, showNamedays, onEditEvent, onDelete
                     >
                         Modifier
                     </button>
+                    {contextMenu.event.recurrence && contextMenu.event.recurrence !== 'none' && (
+                        <button
+                            onClick={() => onDeleteEvent && onDeleteEvent(contextMenu.event.id, { occurrenceDate: contextMenu.event.date })}
+                            className="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-red-500/10 transition-colors"
+                        >
+                            Supprimer cette occurrence
+                        </button>
+                    )}
                     <button
                         onClick={() => onDeleteEvent && onDeleteEvent(contextMenu.event.id)}
                         className="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-red-500/10 transition-colors"
                     >
-                        Supprimer
+                        {contextMenu.event.recurrence && contextMenu.event.recurrence !== 'none' ? 'Supprimer toute la série' : 'Supprimer'}
                     </button>
                 </div>
             )}

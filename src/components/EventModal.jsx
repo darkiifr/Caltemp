@@ -42,6 +42,9 @@ export default function EventModal({ isOpen, onClose, onSave, onDelete, initialD
     const [profile, setProfile] = useState('');
     const [travelMinutes, setTravelMinutes] = useState('');
     const [caldavTarget, setCaldavTarget] = useState('');
+    // Opened from one occurrence of a series: edit just it, or the whole series.
+    const [scope, setScope] = useState('series');
+    const isSeriesOccurrence = Boolean(initialEvent?.occurrenceKey && initialEvent.recurrence && initialEvent.recurrence !== 'none');
 
     const profiles = settings.profiles || [];
     const caldavAccounts = (settings.caldavAccounts || []).filter(account => account.enabled && !account.readOnly && account.calendarUrl);
@@ -60,7 +63,9 @@ export default function EventModal({ isOpen, onClose, onSave, onDelete, initialD
         if (isOpen) {
             if (initialEvent) {
                 setTitle(initialEvent.title);
-                const d = new Date(initialEvent.originalDate || initialEvent.date);
+                const fromOccurrence = Boolean(initialEvent.occurrenceKey && initialEvent.recurrence && initialEvent.recurrence !== 'none');
+                setScope(fromOccurrence ? 'occurrence' : 'series');
+                const d = new Date(fromOccurrence ? initialEvent.date : (initialEvent.originalDate || initialEvent.date));
 
                 // Use local time for correct display date/time
                 const y = d.getFullYear();
@@ -222,10 +227,20 @@ export default function EventModal({ isOpen, onClose, onSave, onDelete, initialD
         label: location || 'Position choisie',
     }] : []), [position, category, categoryLegend, location]);
 
+    const changeScope = (next) => {
+        if (next === scope || !initialEvent) return;
+        setScope(next);
+        // The date shown follows the scope: this occurrence, or the series' first one.
+        const d = new Date(next === 'occurrence' ? initialEvent.date : (initialEvent.originalDate || initialEvent.date));
+        setDate(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
+        setTime(toTimeString(d));
+    };
+    const editsOccurrence = isSeriesOccurrence && scope === 'occurrence';
+
     const handleDeleteClick = () => {
         if (isDeleting) {
             if (onDelete) {
-                onDelete(initialEvent.id);
+                onDelete(initialEvent.id, editsOccurrence ? { occurrenceDate: initialEvent.date } : undefined);
                 onClose();
             }
         } else {
@@ -256,8 +271,8 @@ export default function EventModal({ isOpen, onClose, onSave, onDelete, initialD
             travelMinutes: travelMinutes === '' ? null : Math.max(0, Number(travelMinutes) || 0),
             // New events: explicit target (null = this device only). Existing ones keep their link.
             ...(!initialEvent && { caldav: caldavTarget ? { accountId: caldavTarget, href: null } : null }),
-            ...(initialEvent?.notifiedOccurrences && { notifiedOccurrences: initialEvent.notifiedOccurrences })
-        });
+            ...(initialEvent?.notifiedOccurrences && !editsOccurrence && { notifiedOccurrences: initialEvent.notifiedOccurrences })
+        }, editsOccurrence ? { scope: 'occurrence', occurrenceDate: initialEvent.date } : undefined);
         onClose();
     };
 
@@ -281,6 +296,25 @@ export default function EventModal({ isOpen, onClose, onSave, onDelete, initialD
                 </div>
 
                 <form onSubmit={handleSubmit} className="space-y-5">
+                    {isSeriesOccurrence && (
+                        <div className="flex items-center justify-between gap-3 rounded-[10px] border border-line bg-surface-2 px-3 py-2.5">
+                            <span className="text-[13px] text-fg-muted">Événement récurrent</span>
+                            <div role="radiogroup" aria-label="Portée des modifications" className="flex rounded-[7px] bg-canvas p-0.5">
+                                {[['occurrence', 'Cette occurrence'], ['series', 'Toute la série']].map(([value, label]) => (
+                                    <button
+                                        key={value}
+                                        type="button"
+                                        role="radio"
+                                        aria-checked={scope === value}
+                                        onClick={() => changeScope(value)}
+                                        className={`rounded-[5px] px-2.5 py-1 text-[12px] font-medium transition-colors ${scope === value ? 'bg-surface-3 text-fg shadow-ct-sm' : 'text-fg-subtle hover:text-fg'}`}
+                                    >
+                                        {label}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    )}
                     <section className="space-y-3">
                         <div className="flex items-center gap-2">
                             <span className="flex h-6 w-6 items-center justify-center rounded-md bg-ember-soft text-xs font-semibold text-ember">1</span>
@@ -462,13 +496,15 @@ export default function EventModal({ isOpen, onClose, onSave, onDelete, initialD
                         <section className="space-y-4 rounded-xl border border-white/10 bg-black/15 p-4">
                             <h3 className="text-sm font-semibold uppercase tracking-wider text-white/55">Options avancées</h3>
 
-                            <div className="grid grid-cols-1 gap-2 relative z-10">
-                                <label className="text-sm font-medium text-white/70 ml-1">Récurrence</label>
-                                <CustomRecurrenceSelect
-                                    value={recurrence}
-                                    onChange={setRecurrence}
-                                />
-                            </div>
+                            {!editsOccurrence && (
+                                <div className="grid grid-cols-1 gap-2 relative z-10">
+                                    <label className="text-sm font-medium text-white/70 ml-1">Récurrence</label>
+                                    <CustomRecurrenceSelect
+                                        value={recurrence}
+                                        onChange={setRecurrence}
+                                    />
+                                </div>
+                            )}
 
                             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                 <label className="grid min-w-0 gap-2 text-sm text-white/70">
@@ -597,7 +633,7 @@ export default function EventModal({ isOpen, onClose, onSave, onDelete, initialD
                                     }`}
                                 >
                                     <Trash2 size={16} />
-                                    {isDeleting ? 'Confirmer ?' : 'Supprimer'}
+                                    {isDeleting ? 'Confirmer ?' : editsOccurrence ? 'Supprimer cette occurrence' : 'Supprimer'}
                                 </button>
                                 {isDeleting && (
                                     <button
