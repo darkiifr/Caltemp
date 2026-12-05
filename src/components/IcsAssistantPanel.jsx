@@ -136,23 +136,23 @@ export default function IcsAssistantPanel({
         type="button"
         onClick={() => setIsOpen(true)}
         disabled={disabled}
-        className="group flex w-full max-w-lg items-center justify-between gap-5 rounded-lg border border-white/10 bg-[#191b1d] px-5 py-4 text-left transition-colors hover:border-white/20 hover:bg-[#202326] disabled:cursor-not-allowed disabled:opacity-50"
+        className="group flex w-full max-w-lg items-center justify-between gap-5 rounded-lg border border-line bg-panel px-5 py-4 text-left transition-colors hover:border-line-strong hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
         aria-label="Ajouter une URL de calendrier"
         initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
       >
         <span className="flex min-w-0 items-center gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-white/10 bg-black/20 text-white/80">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-line bg-canvas text-fg">
             <CalendarPlus size={18} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-sm font-semibold text-white">Ajouter une URL de calendrier</span>
-            <span className="mt-0.5 block text-xs leading-5 text-white/50">
+            <span className="block text-sm font-semibold text-fg">Ajouter une URL de calendrier</span>
+            <span className="mt-0.5 block text-xs leading-5 text-fg-subtle">
               Source ICS synchronisée automatiquement.
             </span>
           </span>
         </span>
-        <span className="hidden shrink-0 rounded-md border border-white/10 px-2.5 py-1.5 text-xs font-medium text-white/65 group-hover:text-white sm:inline-flex">
+        <span className="hidden shrink-0 rounded-md border border-line px-2.5 py-1.5 text-xs font-medium text-fg-muted group-hover:text-fg sm:inline-flex">
           Ouvrir
         </span>
       </motion.button>
@@ -160,7 +160,7 @@ export default function IcsAssistantPanel({
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            className="fixed inset-0 z-[80] flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm"
+            className="fixed inset-0 z-[80] flex items-center justify-center ct-scrim p-4 "
             initial={shouldReduceMotion ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={shouldReduceMotion ? undefined : { opacity: 0 }}
@@ -172,20 +172,20 @@ export default function IcsAssistantPanel({
               role="dialog"
               aria-modal="true"
               aria-label="Ajouter une URL de calendrier"
-              className="relative max-h-[92vh] w-full max-w-4xl overflow-hidden rounded-lg border border-white/12 bg-[#17191b] shadow-2xl shadow-black/45"
+              className="relative max-h-[92vh] w-full max-w-4xl overflow-hidden rounded-lg border border-line bg-panel shadow-2xl shadow-black/45"
               initial={shouldReduceMotion ? false : { opacity: 0, y: 14, scale: 0.99 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={shouldReduceMotion ? undefined : { opacity: 0, y: 10, scale: 0.99 }}
               transition={{ duration: 0.22, ease: 'easeOut' }}
             >
-              <div className="flex items-start justify-between gap-6 border-b border-white/10 px-8 py-6">
+              <div className="flex items-start justify-between gap-6 border-b border-line px-8 py-6">
                 <div className="flex min-w-0 items-start gap-4">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-white/10 bg-black/20 text-white/80">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-line bg-canvas text-fg">
                     <CalendarPlus size={20} />
                   </div>
                   <div className="min-w-0">
-                    <h3 className="text-lg font-semibold text-white">Ajouter une URL de calendrier</h3>
-                    <p className="mt-2 max-w-2xl text-sm leading-6 text-white/55">
+                    <h3 className="text-lg font-semibold text-fg">Ajouter une URL de calendrier</h3>
+                    <p className="mt-2 max-w-2xl text-sm leading-6 text-fg-muted">
                       Collez une URL ICS, choisissez les réglages, puis lancez la première synchronisation.
                     </p>
                   </div>
@@ -193,7 +193,7 @@ export default function IcsAssistantPanel({
                 <button
                   type="button"
                   onClick={() => setIsOpen(false)}
-                  className="rounded-md p-2 text-white/50 transition-colors hover:bg-white/10 hover:text-white"
+                  className="rounded-md p-2 text-fg-subtle transition-colors hover:bg-hover hover:text-fg"
                   aria-label="Fermer"
                 >
                   <X size={18} />
@@ -203,33 +203,33 @@ export default function IcsAssistantPanel({
               <div className="max-h-[calc(92vh-106px)] overflow-y-auto p-8 custom-scrollbar">
                 <div className="grid gap-8 lg:grid-cols-[1.15fr_0.85fr]">
                   <div className="ics-modal-step min-w-0 space-y-6">
-                    <fieldset className="space-y-5 rounded-lg border border-white/10 bg-black/15 p-5">
-                      <legend className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-white/55">
+                    <fieldset className="space-y-5 rounded-lg border border-line bg-canvas p-5">
+                      <legend className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-fg-muted">
                         <LinkIcon size={14} />
                         Adresse
                       </legend>
                       <label className="block space-y-2">
-                        <span className="text-xs font-medium text-white/70">URL du calendrier</span>
-                        <div className="flex items-center gap-3 rounded-md border border-white/12 bg-black/25 px-4 py-3 focus-within:border-white/35">
-                          <LinkIcon size={15} className="shrink-0 text-white/35" />
+                        <span className="text-xs font-medium text-fg-muted">URL du calendrier</span>
+                        <div className="flex items-center gap-3 rounded-md border border-line bg-canvas px-4 py-3 focus-within:border-line-strong">
+                          <LinkIcon size={15} className="shrink-0 text-fg-subtle" />
                           <input
                             value={draft.url}
                             onChange={(event) => updateDraft({ url: event.target.value })}
                             placeholder="https://.../calendrier.ics"
                             aria-label="URL du calendrier"
-                            className="min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder-white/25"
+                            className="min-w-0 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-fg-faint"
                           />
                         </div>
                       </label>
 
                       <label className="block space-y-2">
-                        <span className="text-xs font-medium text-white/70">Nom affiché</span>
+                        <span className="text-xs font-medium text-fg-muted">Nom affiché</span>
                         <input
                           value={draft.label}
                           onChange={(event) => updateDraft({ label: event.target.value })}
                           placeholder={derived.suggestedLabel || 'Coupe du Monde 2026'}
                           aria-label="Nom affiché"
-                          className="w-full rounded-md border border-white/12 bg-black/25 px-4 py-3 text-sm text-white outline-none placeholder-white/25 focus:border-white/35"
+                          className="w-full rounded-md border border-line bg-canvas px-4 py-3 text-sm text-fg outline-none placeholder:text-fg-faint focus:border-line-strong"
                         />
                       </label>
                     </fieldset>
@@ -244,10 +244,10 @@ export default function IcsAssistantPanel({
                           exit={shouldReduceMotion ? undefined : { opacity: 0, y: -6 }}
                           className={`rounded-md border px-4 py-3 text-xs ${
                             derived.error || status.startsWith('Impossible')
-                              ? 'border-red-300/20 bg-red-500/10 text-red-200'
+                              ? 'border-danger/40 bg-danger/10 text-danger'
                               : status
-                                ? 'border-emerald-300/20 bg-emerald-500/10 text-emerald-100'
-                                : 'border-white/12 bg-white/[0.06] text-white/70'
+                                ? 'border-success/40 bg-success/10 text-success'
+                                : 'border-line bg-surface-2 text-fg-muted'
                           }`}
                         >
                           {derived.error || status || `Prêt à ajouter ${derived.finalLabel}.`}
@@ -257,13 +257,13 @@ export default function IcsAssistantPanel({
                   </div>
 
                   <div className="ics-modal-step grid gap-6">
-                    <fieldset className="space-y-5 rounded-lg border border-white/10 bg-black/15 p-5">
-                      <legend className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-white/55">
+                    <fieldset className="space-y-5 rounded-lg border border-line bg-canvas p-5">
+                      <legend className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-fg-muted">
                         <Clock3 size={14} />
                         Réglages
                       </legend>
                       <label className="block space-y-2">
-                        <span className="text-xs font-medium text-white/70">Catégorie</span>
+                        <span className="text-xs font-medium text-fg-muted">Catégorie</span>
                         <CustomSelect
                           value={draft.defaultCategory}
                           onChange={(value) => updateDraft({ defaultCategory: value })}
@@ -273,7 +273,7 @@ export default function IcsAssistantPanel({
                       </label>
 
                       <div className="space-y-2">
-                        <div className="flex items-center gap-2 text-xs font-medium text-white/70">
+                        <div className="flex items-center gap-2 text-xs font-medium text-fg-muted">
                           <Clock3 size={13} />
                           Fréquence
                         </div>
@@ -287,8 +287,8 @@ export default function IcsAssistantPanel({
                                 onClick={() => updateDraft({ refreshMinutes: minutes })}
                                 className={`rounded-md border px-4 py-3 text-sm font-semibold transition-colors ${
                                   active
-                                    ? 'border-white/35 bg-white/15 text-white'
-                                    : 'border-white/10 bg-black/20 text-white/55 hover:bg-white/[0.08] hover:text-white'
+                                    ? 'border-line-strong bg-surface-3 text-fg'
+                                    : 'border-line bg-canvas text-fg-muted hover:bg-hover hover:text-fg'
                                 }`}
                                 aria-pressed={active}
                               >
@@ -305,8 +305,8 @@ export default function IcsAssistantPanel({
                         disabled={isSubmitting}
                         className={`flex items-center justify-between gap-4 rounded-md border px-4 py-3 text-left transition-colors ${
                           draft.defaultReminder
-                            ? 'border-emerald-300/35 bg-emerald-400/10 text-emerald-50'
-                            : 'border-white/10 bg-black/20 text-white/65 hover:bg-white/[0.08] hover:text-white'
+                            ? 'border-success/40 bg-success/10 text-fg'
+                            : 'border-line bg-canvas text-fg-muted hover:bg-hover hover:text-fg'
                         }`}
                         aria-pressed={draft.defaultReminder}
                       >
@@ -314,8 +314,8 @@ export default function IcsAssistantPanel({
                           <Bell size={15} />
                           Alertes automatiques
                         </span>
-                        <span className={`h-5 w-9 rounded-full p-0.5 transition-colors ${draft.defaultReminder ? 'bg-emerald-300/80' : 'bg-white/15'}`}>
-                          <span className={`block h-4 w-4 rounded-full bg-white transition-transform ${draft.defaultReminder ? 'translate-x-4' : ''}`} />
+                        <span className={`h-5 w-9 rounded-full p-0.5 transition-colors ${draft.defaultReminder ? 'bg-success/20' : 'bg-surface-3'}`}>
+                          <span className={`block h-4 w-4 rounded-full bg-[#fff] transition-transform ${draft.defaultReminder ? 'translate-x-4' : ''}`} />
                         </span>
                       </button>
                     </fieldset>
@@ -324,7 +324,7 @@ export default function IcsAssistantPanel({
                       type="button"
                       onClick={handleAdd}
                       disabled={!derived.canAdd || disabled || isSubmitting}
-                      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-white px-5 text-sm font-semibold text-neutral-950 transition-colors hover:bg-white/90 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/35"
+                      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-ember px-5 text-sm font-semibold text-ember-fg transition-colors hover:brightness-110 disabled:cursor-not-allowed disabled:bg-surface-3 disabled:text-fg-subtle"
                     >
                       {isSubmitting ? (
                         <RefreshCw size={16} className="animate-spin" />

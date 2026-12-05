@@ -77,7 +77,20 @@ Run from repository root unless noted.
   - `extensions/extensions.json`
   - `extensions/<extension-id>/manifest.json`
   - plugin entry bundles where applicable
+- Native file I/O goes through `data_file_read` / `data_file_write` (`src-tauri/src/native.rs`): atomic write + `.bak` copy, automatic recovery of a corrupt file (`consumeRecoveredFiles()` reports it). Secrets (CalDAV passwords) use the OS keychain via `secret_set/get/delete` (`src/services/secrets.js`); never store them in JSON.
+- Other AppData documents, loaded with `src/hooks/usePersistentJson.js`: `tasks.json`, `focus.json` (active session + log), `history.json` (undo/redo), `notes.json` (daily notes), `caldav.json` (deletion tombstones).
 - Most UI features read/write through this service rather than direct plugin calls, so changes to data shape should be coordinated here and in `App.jsx`.
+
+### 2b) Shell, sections and productivity features
+- `App.jsx` renders the titlebar, `components/shell/AppSidebar.jsx` and one section: `today` (`views/TodayView.jsx`: timeline, briefing, free slots, daily note), `calendar` (`CalendarView`), `tasks` (`views/TasksView.jsx`), `insights` (`views/InsightsView.jsx`), `dexter`. Overlays: `CommandPalette` (Ctrl/⌘ K), `FocusMode`, `HistoryPanel`, `EventModal`, `SettingsModal`.
+- Domain modules (pure, tested): `naturalLanguage.js` (French NL entry), `history.js` (per-id diffs; `VOLATILE_FIELDS` such as `caldav` are never reverted), `tasks.js` + `smartScheduling.js` (time blocking), `availability.js` (conflicts, free slots), `insights.js`, `focus.js` (phases derived from the clock), `travel.js`, `profiles.js`.
+- Every user edit to events goes through `commitUserEvents(next, { label, source })` so it is undoable and recorded in history. Dexter edits use `source: 'dexter'`.
+- Quick capture: `src/QuickCaptureWindow.jsx` is a second webview (`?window=quick-capture`, routed in `main.jsx`); the global shortcut is registered natively (`quick_capture_set_shortcut`) and the text reaches the main window through `emitTo('main', 'caltemp-quick-capture-submit')`.
+- Theme/motion: `useAppearance` sets `data-theme` and `data-motion` on `<html>`. Design rules are in `DESIGN.md`; progress is tracked in `docs/IMPLEMENTATION_CHECKLIST.md`.
+
+### 2c) CalDAV (bidirectional)
+- `src/services/caldav.js` (lazy, heavy: discovery, pull with ctag/ETag + multiget, push, delete). `src/domain/caldavState.js` is the light part used at startup (dirty hash, tombstones); do not import `services/caldav` statically from startup code, it pulls the ICS parser into the main chunk.
+- `src/hooks/useCaldavSync.js` serialises syncs, pushes dirty events after a short delay, and merges with `mergeSyncedEvents(snapshot, synced, latest)` so edits made during a sync win. Accounts live in `settings.caldavAccounts` (`src/domain/caldavAccounts.js`); UI in `components/settings/CaldavSettings.jsx`.
 
 ### 3) Calendar/event domain logic
 - Recurrence and occurrence math lives in `src/utils/eventUtils.js`:
@@ -88,6 +101,10 @@ Run from repository root unless noted.
 - Event create/edit UX is `src/components/EventModal.jsx`.
 - Date/time picker UI is custom (`CustomDatePicker.jsx`, `CustomTimePicker.jsx`) and must remain desktop-safe. Avoid native browser date pickers.
 - List-style event management is `src/components/RemindersModal.jsx`.
+
+### 3a) Recurring exceptions
+- A series can carry `exdates` (local start time in ms of each skipped occurrence, iCalendar EXDATE). `getOccurrencesOnDate`, `buildOccurrenceIndex` and `getNextOccurrence` skip them. Use `excludeOccurrence` / `detachOccurrence` from `src/domain/events.js`; a detached occurrence is a standalone event with `recurrenceOf`.
+- `exdates` is only present when non-empty, and is appended to the CalDAV hash only when set, so existing events keep their hash.
 
 ### 3b) ICS subscriptions (real-time sync)
 - `src/utils/ics.js` parses feeds: TZID without VTIMEZONE is resolved with `Intl`, simple RRULEs stay native (`recurrence`), richer ones (COUNT/UNTIL/INTERVAL/EXDATE/RECURRENCE-ID) are expanded over a sliding window with `externalId = UID#RECURRENCE-ID`.
@@ -146,6 +163,7 @@ Run from repository root unless noted.
   - window visual effects command exposed to JS: `set_window_effect`
   - Discord RPC commands: `discord_rpc_update`, `discord_rpc_clear`
   - Dexter local model commands: `local_ai_*` (`src-tauri/src/local_ai.rs`)
+  - atomic data files, keychain secrets and quick capture: `data_file_*`, `secret_*`, `quick_capture_*` (`src-tauri/src/native.rs`)
   - tray icon/menu behavior
   - single-instance behavior
   - plugin registration (fs/http/notification/os/shell/updater/autostart/process/etc.)
@@ -161,6 +179,9 @@ Run from repository root unless noted.
 - Do not open external browsers for internal app views or normal app flows. Caltemp is a Tauri desktop app; internal journeys must stay inside the app. External links are only acceptable when explicitly user-triggered and justified, such as opening a GitHub source/changelog.
 - The custom titlebar must keep native desktop behavior: correct Tauri drag regions (`data-tauri-drag-region`), working minimize/maximize/close controls, and no browser-first assumptions.
 - Desktop/WebView rendering is authoritative. If Vite browser mode and Tauri WebView disagree, investigate WebView theme, transparency, color-scheme, Tauri window effects, and CSS variables before changing behavior.
+- Styling: use the semantic token utilities (`bg-surface`, `text-fg-muted`, `border-line`, `bg-ember`...) from `src/styles/design-system.css`, not hex colours or `bg-white/10`. Component classes (`.ct-*`) sit in `@layer components` so utilities override them.
+- Performance: when scanning several days, build one `buildOccurrenceIndex` for the range and pass each day's occurrences (e.g. `getBusyIntervals(events, day, { occurrences })`) instead of calling `getOccurrencesOnDate` per day. With ical.js always construct `new ICAL.Event(vevent, { exceptions: [] })` and relate overrides yourself: without that option it scans the whole calendar for every event (quadratic).
+- Native window calls from a non-main thread (e.g. global-shortcut handlers) can block forever on Linux: dispatch them with `app.run_on_main_thread`.
 - Resource use matters: heavy surfaces (Settings, Dexter, import wizard, event editor, reminders list, export, ICS parsing) are lazy-loaded; keep framer-motion and similar libraries out of the startup chunk (`vite.config.js`), pause timers while the window is hidden, and avoid per-token or per-frame work (Dexter coalesces streamed renders and persists history once an answer is complete).
 - `eslint.config.js` ignores `dist/**`, `node_modules/**`, `src-tauri/**`, and `scripts/**`; lint scope is primarily frontend JS/JSX.
 

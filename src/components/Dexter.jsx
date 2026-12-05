@@ -106,16 +106,16 @@ const ThoughtBlock = React.memo(({ content }) => {
     if (!content) return null;
 
     return (
-        <div className="mb-6 overflow-hidden rounded-2xl border border-white/10 bg-white/5 backdrop-blur-md shadow-lg shadow-purple-500/5">
+        <div className="mb-6 overflow-hidden rounded-2xl border border-line bg-surface-2 backdrop-blur-md shadow-lg ">
             <button 
                 onClick={() => setIsExpanded(!isExpanded)}
-                className="w-full flex items-center justify-between px-5 py-3 text-purple-200 hover:bg-white/5 transition-colors"
+                className="w-full flex items-center justify-between px-5 py-3 text-ember hover:bg-hover transition-colors"
             >
                 <div className="flex items-center gap-2.5">
-                    <div className="p-1.5 bg-white/10 rounded-lg">
-                        <Brain className="w-4 h-4 text-white/70" />
+                    <div className="p-1.5 bg-surface-3 rounded-lg">
+                        <Brain className="w-4 h-4 text-fg-muted" />
                     </div>
-                    <span className="text-[11px] font-bold tracking-widest uppercase text-white/50">Réflexion interne</span>
+                    <span className="text-[11px] font-bold tracking-widest uppercase text-fg-subtle">Réflexion interne</span>
                 </div>
                 {isExpanded ? <ChevronUp className="w-4 h-4 opacity-40" /> : <ChevronDown className="w-4 h-4 opacity-40" />}
             </button>
@@ -127,7 +127,7 @@ const ThoughtBlock = React.memo(({ content }) => {
                         exit={{ height: 0, opacity: 0 }}
                         className="px-5 pb-5 pt-1"
                     >
-                        <div className="text-[14px] text-white/60 italic leading-relaxed whitespace-pre-wrap border-l border-white/10 pl-4 py-1">
+                        <div className="text-[14px] text-fg-muted italic leading-relaxed whitespace-pre-wrap border-l border-line pl-4 py-1">
                             {content}
                         </div>
                     </motion.div>
@@ -140,29 +140,47 @@ ThoughtBlock.displayName = "ThoughtBlock";
 
 const ConfirmationCard = ({ confirmation, onResolve }) => {
     const pending = confirmation.status === 'pending';
+    const preview = confirmation.preview;
     return (
-        <div className="mt-3 rounded-xl border border-amber-300/20 bg-amber-400/[0.06] p-3 text-sm text-white/85">
-            <div>{confirmation.label}</div>
+        <div className="mt-3 rounded-[10px] bg-surface-2 p-3 text-sm text-fg shadow-[inset_0_0_0_1px_var(--ct-line)]" role="group" aria-label="Action à confirmer">
+            <div className="flex items-center gap-2 text-[12px] font-medium text-warning">
+                <span className="h-1.5 w-1.5 rounded-full bg-warning" /> Action à confirmer
+            </div>
+            <div className="mt-1.5">{confirmation.label}</div>
+            {preview && (
+                <div
+                    className={`ct-event mt-2.5 px-3 py-2 ${pending ? '' : 'opacity-60'}`}
+                    style={{ '--ev': preview.color || 'var(--ct-fg-subtle)', position: 'relative' }}
+                >
+                    <div className={`text-[13px] font-medium ${confirmation.status === 'done' ? 'line-through' : ''}`}>{preview.title}</div>
+                    <div className="mt-0.5 text-[11.5px] text-fg-subtle">
+                        {preview.when}
+                        {preview.durationMinutes ? ` · ${preview.durationMinutes} min` : ''}
+                        {preview.location ? ` · ${preview.location}` : ''}
+                        {preview.recurring ? ' · toute la série' : ''}
+                    </div>
+                </div>
+            )}
             {pending ? (
                 <div className="mt-3 flex gap-2">
                     <button
                         type="button"
                         onClick={() => onResolve(true)}
-                        className="rounded-lg bg-red-500/80 px-3 py-1.5 text-xs font-medium text-white hover:bg-red-500"
+                        className="ct-press rounded-[7px] bg-danger px-3 py-1.5 text-xs font-medium text-[#fff] hover:brightness-110"
                     >
                         {confirmation.confirmLabel || 'Confirmer'}
                     </button>
                     <button
                         type="button"
                         onClick={() => onResolve(false)}
-                        className="rounded-lg px-3 py-1.5 text-xs text-white/60 hover:bg-white/10 hover:text-white"
+                        className="rounded-[7px] px-3 py-1.5 text-xs text-fg-subtle hover:bg-hover hover:text-fg"
                     >
                         Annuler
                     </button>
                 </div>
             ) : (
-                <div className="mt-2 text-xs text-white/50">
-                    {confirmation.status === 'done' ? 'Fait.' : confirmation.status === 'error' ? 'Échec de l’action.' : 'Annulé.'}
+                <div className="mt-2 text-xs text-fg-subtle">
+                    {confirmation.status === 'done' ? 'Fait. Annulable avec Ctrl+Z ou depuis l’historique.' : confirmation.status === 'error' ? 'Échec de l’action.' : 'Annulé.'}
                 </div>
             )}
         </div>
@@ -182,8 +200,8 @@ const MessageItem = React.memo(({ msg, onResolveConfirmation }) => {
             <div className={`flex max-w-[92%] ${isUser ? 'flex-row-reverse lg:max-w-[72%]' : 'w-full lg:max-w-[82%]'}`}>
                 <div className={`relative min-w-0 px-4 py-3 text-[15px] leading-7 ${
                     isUser
-                        ? 'rounded-[22px] bg-[#2f2f2f] text-white shadow-[0_8px_28px_rgba(0,0,0,0.22)]'
-                        : 'text-white'
+                        ? 'rounded-[22px] bg-surface-2 text-fg shadow-[0_8px_28px_rgba(0,0,0,0.22)]'
+                        : 'text-fg'
                 }`}>
                 <div className="prose prose-invert max-w-none prose-p:leading-7 prose-pre:p-0 prose-p:mb-3 prose-p:last:mb-0">
                     {isUser ? (
@@ -203,22 +221,22 @@ const MessageItem = React.memo(({ msg, onResolveConfirmation }) => {
                                 <ReactMarkdown 
                                     remarkPlugins={[remarkGfm]}
                                     components={{
-                                        p: ({children}) => <p className="mb-3 last:mb-0 leading-7 text-[15px] text-white/92">{children}</p>,
-                                        strong: ({children}) => <strong className="text-white font-bold">{children}</strong>,
+                                        p: ({children}) => <p className="mb-3 last:mb-0 leading-7 text-[15px] text-fg">{children}</p>,
+                                        strong: ({children}) => <strong className="text-fg font-bold">{children}</strong>,
                                         ul: ({children}) => <ul className="list-disc pl-5 mb-4 space-y-2">{children}</ul>,
                                         ol: ({children}) => <ol className="list-decimal pl-5 mb-4 space-y-2">{children}</ol>,
                                         li: ({children}) => <li className="text-[15px]">{children}</li>,
                                         code: ({inline, className, children, ...props}) => {
                                             const match = /language-(\w+)/.exec(className || '');
                                             return !inline ? (
-                                                <div className="relative my-4 rounded-xl overflow-hidden border border-white/10 bg-black/30">
-                                                    <div className="flex items-center justify-between px-4 py-2 bg-white/5 border-b border-white/5">
-                                                        <span className="text-[10px] font-bold uppercase tracking-wider text-white/50">{match ? match[1] : 'code'}</span>
+                                                <div className="relative my-4 rounded-xl overflow-hidden border border-line bg-canvas">
+                                                    <div className="flex items-center justify-between px-4 py-2 bg-surface-2 border-b border-line">
+                                                        <span className="text-[10px] font-bold uppercase tracking-wider text-fg-subtle">{match ? match[1] : 'code'}</span>
                                                     </div>
                                                     <code className="block p-4 overflow-x-auto text-[13px] font-mono leading-relaxed" {...props}>{children}</code>
                                                 </div>
                                             ) : (
-                                                <code className="px-1.5 py-0.5 rounded bg-white/10 text-blue-300 font-mono text-xs" {...props}>{children}</code>
+                                                <code className="px-1.5 py-0.5 rounded bg-surface-3 text-ember font-mono text-xs" {...props}>{children}</code>
                                             );
                                         }
                                     }}
@@ -236,7 +254,7 @@ const MessageItem = React.memo(({ msg, onResolveConfirmation }) => {
                                     <motion.span 
                                         animate={{ opacity: [0, 1, 0] }}
                                         transition={{ repeat: Infinity, duration: 1 }}
-                                        className="inline-block w-2.5 h-4 bg-white/30 ml-1 translate-y-0.5 rounded-full"
+                                        className="inline-block w-2.5 h-4 bg-fg-subtle ml-1 translate-y-0.5 rounded-full"
                                     />
                                 )}
                             </div>
@@ -244,9 +262,9 @@ const MessageItem = React.memo(({ msg, onResolveConfirmation }) => {
                     )}
                 </div>
                 {msg.files?.length > 0 && (
-                    <div className="mt-4 flex flex-wrap gap-2 pt-4 border-t border-white/5">
+                    <div className="mt-4 flex flex-wrap gap-2 pt-4 border-t border-line">
                         {msg.files.map(f => (
-                            <div key={f} className="text-[10px] px-2.5 py-1 bg-black/40 rounded-lg border border-white/10 text-blue-300 flex items-center gap-1.5">
+                            <div key={f} className="text-[10px] px-2.5 py-1 bg-canvas rounded-lg border border-line text-ember flex items-center gap-1.5">
                                 <CornerDownLeft className="w-2.5 h-2.5" />
                                 <span className="truncate max-w-[120px]">{f}</span>
                             </div>
@@ -279,7 +297,11 @@ function historyForModel(messages = []) {
         }));
 }
 
-export default function Dexter({ onClose, settings, events = [], onAddEvent, onOpenSettingsTab, onExportPng, onExportPdf, toolHost, onLocalAiChange }) {
+export default function Dexter({ onClose, settings, events = [], tasks = [], appContext = null, onAddEvent, onOpenSettingsTab, onExportPng, onExportPdf, toolHost, onLocalAiChange }) {
+    const contextRef = useRef(null);
+    useEffect(() => {
+        contextRef.current = appContext ? { ...appContext, tasks } : { tasks };
+    }, [appContext, tasks]);
     const initialHistoryRef = useRef(null);
     if (!initialHistoryRef.current) initialHistoryRef.current = loadDexterHistoryState();
     const [conversationHistory, setConversationHistory] = useState(initialHistoryRef.current.conversations);
@@ -566,7 +588,7 @@ export default function Dexter({ onClose, settings, events = [], onAddEvent, onO
 
         try {
             const now = new Date();
-            let system = buildDexterSystemPrompt({ now, settings, upcoming: upcomingForPrompt(eventsRef.current, now) });
+            let system = buildDexterSystemPrompt({ now, settings, upcoming: upcomingForPrompt(eventsRef.current, now), context: contextRef.current });
             if (isThink) {
                 system += "\n\nRéfléchis d’abord étape par étape dans des balises <thought>...</thought>, puis donne ta réponse.";
             }
@@ -676,37 +698,37 @@ export default function Dexter({ onClose, settings, events = [], onAddEvent, onO
     };
 
     return (
-        <div className="flex h-full w-full overflow-hidden bg-[#0a0a0a] relative">
-            <aside className="hidden w-72 shrink-0 border-r border-white/10 bg-[#111111] p-3 lg:flex lg:flex-col">
+        <div className="flex h-full w-full overflow-hidden bg-canvas relative">
+            <aside className="hidden w-72 shrink-0 border-r border-line bg-canvas p-3 lg:flex lg:flex-col">
                 <button
                     type="button"
                     onClick={startNewConversation}
-                    className="mb-3 flex h-11 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 text-sm font-medium text-white transition-colors hover:bg-white/[0.08]"
+                    className="mb-3 flex h-11 items-center gap-2 rounded-xl border border-line bg-surface px-3 text-sm font-medium text-fg transition-colors hover:bg-hover"
                 >
                     <Plus className="h-4 w-4" />
                     Nouvelle discussion
                 </button>
-                <div className="mb-2 px-2 text-[11px] font-semibold uppercase tracking-wider text-white/35">Historique</div>
+                <div className="mb-2 px-2 text-[11px] font-semibold uppercase tracking-wider text-fg-subtle">Historique</div>
                 <div className="min-h-0 flex-1 space-y-1 overflow-y-auto custom-scrollbar">
                     {conversationHistory.map((conversation) => {
                         const selected = conversation.id === activeConversationId;
                         return (
-                            <div key={conversation.id} className={`group flex items-center gap-1 rounded-xl ${selected ? 'bg-white/10' : 'hover:bg-white/[0.06]'}`}>
+                            <div key={conversation.id} className={`group flex items-center gap-1 rounded-xl ${selected ? 'bg-surface-3' : 'hover:bg-hover'}`}>
                                 <button
                                     type="button"
                                     onClick={() => selectConversation(conversation.id)}
                                     className="min-w-0 flex-1 px-3 py-2.5 text-left"
                                     title={conversation.title}
                                 >
-                                    <div className={`truncate text-sm ${selected ? 'text-white' : 'text-white/72'}`}>{conversation.title}</div>
-                                    <div className="mt-0.5 text-[11px] text-white/28">
+                                    <div className={`truncate text-sm ${selected ? 'text-fg' : 'text-fg-muted'}`}>{conversation.title}</div>
+                                    <div className="mt-0.5 text-[11px] text-fg-faint">
                                         {conversation.messages?.length || 0} message{(conversation.messages?.length || 0) > 1 ? 's' : ''}
                                     </div>
                                 </button>
                                 <button
                                     type="button"
                                     onClick={() => deleteConversation(conversation.id)}
-                                    className="mr-1 rounded-lg p-1.5 text-white/0 transition-colors hover:bg-red-400/10 hover:text-red-200 group-hover:text-white/35"
+                                    className="mr-1 rounded-lg p-1.5 text-white/0 transition-colors hover:bg-danger/10 hover:text-danger group-hover:text-fg-subtle"
                                     title="Supprimer la discussion"
                                 >
                                     <Trash2 className="h-3.5 w-3.5" />
@@ -719,15 +741,15 @@ export default function Dexter({ onClose, settings, events = [], onAddEvent, onO
             {/* Split Screen Logic */}
             <div className="flex-1 flex flex-col min-w-0 relative z-10">
                 {/* Header */}
-                <div className="h-16 flex items-center justify-between px-6 shrink-0 border-b border-white/5 bg-[#0a0a0a]">
+                <div className="h-16 flex items-center justify-between px-6 shrink-0 border-b border-line bg-canvas">
                     <div className="flex items-center gap-3">
                         <div>
-                            <h1 className="text-xl font-semibold tracking-tight text-white">Dexter</h1>
+                            <h1 className="text-xl font-semibold tracking-tight text-fg">Dexter</h1>
                         </div>
                         <button
                             type="button"
                             onClick={() => setShowSetup(value => !value)}
-                            className={`ml-1 inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] ${aiReady ? 'border-emerald-300/15 bg-emerald-400/[0.06] text-emerald-100/80' : 'border-white/10 bg-white/5 text-white/50'}`}
+                            className={`ml-1 inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] ${aiReady ? 'border-success/40 bg-emerald-400/[0.06] text-success' : 'border-line bg-surface-2 text-fg-subtle'}`}
                             title="Modèle local de Dexter"
                         >
                             <HardDrive className="h-3 w-3" />
@@ -736,7 +758,7 @@ export default function Dexter({ onClose, settings, events = [], onAddEvent, onO
                                 : 'Modèle local à installer'}
                         </button>
                         {isSearching && (
-                            <div className="flex items-center gap-2 px-3 py-1 bg-white/5 text-white/50 border border-white/5 rounded-md text-[10px] font-medium uppercase tracking-wider animate-pulse ml-2">
+                            <div className="flex items-center gap-2 px-3 py-1 bg-surface-2 text-fg-subtle border border-line rounded-md text-[10px] font-medium uppercase tracking-wider animate-pulse ml-2">
                                 <Search className="w-3 h-3" />
                                 <span>Recherche en cours...</span>
                             </div>
@@ -746,15 +768,15 @@ export default function Dexter({ onClose, settings, events = [], onAddEvent, onO
                     <div className="flex items-center gap-1">
                         <button 
                             onClick={() => { playBubbleSound(); startNewConversation(); }}
-                            className="p-2 text-white/40 hover:text-white hover:bg-white/5 rounded-xl transition-all group"
+                            className="p-2 text-fg-subtle hover:text-fg hover:bg-hover rounded-xl transition-all group"
                             title="Nouvelle conversation"
                         >
                             <Plus className="w-5 h-5 group-hover:scale-110 transition-transform" />
                         </button>
-                        <div className="w-px h-4 bg-white/10 mx-2" />
+                        <div className="w-px h-4 bg-line mx-2" />
                         <button 
                             onClick={onClose}
-                            className="p-2 text-white/40 hover:text-red-400 hover:bg-red-400/10 rounded-xl transition-all"
+                            className="p-2 text-fg-subtle hover:text-danger hover:bg-danger/10 rounded-xl transition-all"
                         >
                             <X className="w-5 h-5" />
                         </button>
@@ -765,11 +787,11 @@ export default function Dexter({ onClose, settings, events = [], onAddEvent, onO
                 <div className="flex-1 overflow-y-auto p-6 md:p-10 custom-scrollbar scroll-smooth">
                     <div className="max-w-3xl mx-auto space-y-10">
                         {(showSetup || (!aiReady && messages.length === 0)) && settings?.aiEnabled !== false && (
-                            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+                            <div className="rounded-2xl border border-line bg-surface p-5">
                                 <div className="mb-3 flex items-center justify-between gap-3">
-                                    <h2 className="text-base font-semibold text-white">Modèle local de Dexter</h2>
+                                    <h2 className="text-base font-semibold text-fg">Modèle local de Dexter</h2>
                                     {showSetup && (
-                                        <button type="button" onClick={() => setShowSetup(false)} className="rounded-lg p-1 text-white/40 hover:bg-white/10 hover:text-white" title="Masquer">
+                                        <button type="button" onClick={() => setShowSetup(false)} className="rounded-lg p-1 text-fg-subtle hover:bg-hover hover:text-fg" title="Masquer">
                                             <X className="h-4 w-4" />
                                         </button>
                                     )}
@@ -779,12 +801,12 @@ export default function Dexter({ onClose, settings, events = [], onAddEvent, onO
                         )}
                         {messages.length === 0 && (
                             <div className="flex flex-col items-center justify-center py-16 text-center">
-                                <div className="p-5 bg-white/5 rounded-full border border-white/5 shadow-2xl">
-                                    <MessageSquare className="w-10 h-10 text-white/40" />
+                                <div className="p-5 bg-surface-2 rounded-full border border-line shadow-2xl">
+                                    <MessageSquare className="w-10 h-10 text-fg-subtle" />
                                 </div>
                                 <div className="mt-4">
-                                    <h2 className="text-xl font-medium text-white">Comment puis-je vous aider ?</h2>
-                                    <p className="text-sm text-white/40 mt-1 max-w-sm">Créez, déplacez ou supprimez des événements, trouvez un créneau, changez de vue ou de réglage : Dexter agit directement dans Caltemp, hors ligne.</p>
+                                    <h2 className="text-xl font-medium text-fg">Comment puis-je vous aider ?</h2>
+                                    <p className="text-sm text-fg-subtle mt-1 max-w-sm">Créez, déplacez ou supprimez des événements, trouvez un créneau, changez de vue ou de réglage : Dexter agit directement dans Caltemp, hors ligne.</p>
                                 </div>
                                 <div className="mt-6 grid w-full max-w-xl gap-2 sm:grid-cols-2">
                                     {quickPrompts.map((prompt) => (
@@ -792,7 +814,7 @@ export default function Dexter({ onClose, settings, events = [], onAddEvent, onO
                                             key={prompt}
                                             type="button"
                                             onClick={() => handleSend(prompt, [], { source: 'quick-prompt' })}
-                                            className="rounded-lg border border-white/10 bg-white/[0.04] px-4 py-3 text-left text-sm text-white/75 transition-colors hover:bg-white/[0.08] hover:text-white"
+                                            className="rounded-lg border border-line bg-surface px-4 py-3 text-left text-sm text-fg-muted transition-colors hover:bg-hover hover:text-fg"
                                         >
                                             {prompt}
                                         </button>
@@ -813,15 +835,15 @@ export default function Dexter({ onClose, settings, events = [], onAddEvent, onO
                                 animate={{ opacity: 1, y: 0 }}
                                 className="flex justify-start mb-6"
                             >
-                                <div className="bg-white/5 border border-white/5 rounded-xl px-5 py-3 flex items-center gap-3">
-                                     <Loader2 className="w-4 h-4 text-white/50 animate-spin" />
-                                    <span className="text-sm font-medium text-white/60">Dexter explore le web...</span>
+                                <div className="bg-surface-2 border border-line rounded-xl px-5 py-3 flex items-center gap-3">
+                                     <Loader2 className="w-4 h-4 text-fg-subtle animate-spin" />
+                                    <span className="text-sm font-medium text-fg-muted">Dexter explore le web...</span>
                                 </div>
                             </motion.div>
                         )}
 
                         {toolStatus && (
-                            <div className="flex items-center gap-2 text-sm text-white/50">
+                            <div className="flex items-center gap-2 text-sm text-fg-subtle">
                                 <Loader2 className="h-4 w-4 animate-spin" />
                                 {toolStatus}
                             </div>
@@ -833,13 +855,13 @@ export default function Dexter({ onClose, settings, events = [], onAddEvent, onO
                                 animate={{ opacity: 1, y: 0 }}
                                 className="flex justify-start mb-6"
                             >
-                                <div className="bg-white/5 border border-white/5 rounded-xl px-5 py-3 flex items-center gap-3">
+                                <div className="bg-surface-2 border border-line rounded-xl px-5 py-3 flex items-center gap-3">
                                     <div className="flex gap-1 item-center">
-                                        <motion.div animate={{ opacity: [0.3, 1, 0.3] }} transition={{ repeat: Infinity, duration: 1.2, delay: 0 }} className="w-1.5 h-1.5 bg-white/40 rounded-full" />
-                                        <motion.div animate={{ opacity: [0.3, 1, 0.3] }} transition={{ repeat: Infinity, duration: 1.2, delay: 0.2 }} className="w-1.5 h-1.5 bg-white/40 rounded-full" />
-                                        <motion.div animate={{ opacity: [0.3, 1, 0.3] }} transition={{ repeat: Infinity, duration: 1.2, delay: 0.4 }} className="w-1.5 h-1.5 bg-white/40 rounded-full" />
+                                        <motion.div animate={{ opacity: [0.3, 1, 0.3] }} transition={{ repeat: Infinity, duration: 1.2, delay: 0 }} className="w-1.5 h-1.5 bg-fg-subtle rounded-full" />
+                                        <motion.div animate={{ opacity: [0.3, 1, 0.3] }} transition={{ repeat: Infinity, duration: 1.2, delay: 0.2 }} className="w-1.5 h-1.5 bg-fg-subtle rounded-full" />
+                                        <motion.div animate={{ opacity: [0.3, 1, 0.3] }} transition={{ repeat: Infinity, duration: 1.2, delay: 0.4 }} className="w-1.5 h-1.5 bg-fg-subtle rounded-full" />
                                     </div>
-                                    <span className="text-sm font-medium text-white/60">Dexter réfléchit…</span>
+                                    <span className="text-sm font-medium text-fg-muted">Dexter réfléchit…</span>
                                 </div>
                             </motion.div>
                         )}
