@@ -102,6 +102,10 @@ Run from repository root unless noted.
 - Date/time picker UI is custom (`CustomDatePicker.jsx`, `CustomTimePicker.jsx`) and must remain desktop-safe. Avoid native browser date pickers.
 - List-style event management is `src/components/RemindersModal.jsx`.
 
+### 3a) Recurring exceptions
+- A series can carry `exdates` (local start time in ms of each skipped occurrence, iCalendar EXDATE). `getOccurrencesOnDate`, `buildOccurrenceIndex` and `getNextOccurrence` skip them. Use `excludeOccurrence` / `detachOccurrence` from `src/domain/events.js`; a detached occurrence is a standalone event with `recurrenceOf`.
+- `exdates` is only present when non-empty, and is appended to the CalDAV hash only when set, so existing events keep their hash.
+
 ### 3b) ICS subscriptions (real-time sync)
 - `src/utils/ics.js` parses feeds: TZID without VTIMEZONE is resolved with `Intl`, simple RRULEs stay native (`recurrence`), richer ones (COUNT/UNTIL/INTERVAL/EXDATE/RECURRENCE-ID) are expanded over a sliding window with `externalId = UID#RECURRENCE-ID`.
 - `src/services/icsSync.js` splits a refresh into `fetchIcsSource` (network, conditional requests, content hash) and `applyIcsFetchResult` (merge). Edits to a subscribed event are recorded in `localOverrides` and survive syncs; deleted ones go to the source's `dismissedKeys`.
@@ -176,6 +180,8 @@ Run from repository root unless noted.
 - The custom titlebar must keep native desktop behavior: correct Tauri drag regions (`data-tauri-drag-region`), working minimize/maximize/close controls, and no browser-first assumptions.
 - Desktop/WebView rendering is authoritative. If Vite browser mode and Tauri WebView disagree, investigate WebView theme, transparency, color-scheme, Tauri window effects, and CSS variables before changing behavior.
 - Styling: use the semantic token utilities (`bg-surface`, `text-fg-muted`, `border-line`, `bg-ember`...) from `src/styles/design-system.css`, not hex colours or `bg-white/10`. Component classes (`.ct-*`) sit in `@layer components` so utilities override them.
+- Performance: when scanning several days, build one `buildOccurrenceIndex` for the range and pass each day's occurrences (e.g. `getBusyIntervals(events, day, { occurrences })`) instead of calling `getOccurrencesOnDate` per day. With ical.js always construct `new ICAL.Event(vevent, { exceptions: [] })` and relate overrides yourself: without that option it scans the whole calendar for every event (quadratic).
+- Native window calls from a non-main thread (e.g. global-shortcut handlers) can block forever on Linux: dispatch them with `app.run_on_main_thread`.
 - Resource use matters: heavy surfaces (Settings, Dexter, import wizard, event editor, reminders list, export, ICS parsing) are lazy-loaded; keep framer-motion and similar libraries out of the startup chunk (`vite.config.js`), pause timers while the window is hidden, and avoid per-token or per-frame work (Dexter coalesces streamed renders and persists history once an answer is complete).
 - `eslint.config.js` ignores `dist/**`, `node_modules/**`, `src-tauri/**`, and `scripts/**`; lint scope is primarily frontend JS/JSX.
 

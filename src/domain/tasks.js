@@ -6,6 +6,7 @@
  * any other event, and removing the block simply unschedules the task.
  */
 import { getBusyIntervals } from './smartScheduling';
+import { buildOccurrenceIndex, toDayKey } from './events';
 
 export const TASKS_FILE = 'tasks.json';
 
@@ -128,10 +129,17 @@ export function planTaskBlocks(tasks = [], events = [], {
   const proposals = [];
   const unscheduled = [];
   const busyCache = new Map();
+  // One expansion of the events for the whole horizon (overdue tasks may look further).
+  const first = dayStart(now);
+  const index = buildOccurrenceIndex(events, first, new Date(first.getFullYear(), first.getMonth(), first.getDate() + Math.max(horizonDays, 14) + 1));
 
   const busyFor = (date) => {
     const key = dayStart(date).getTime();
-    if (!busyCache.has(key)) busyCache.set(key, getBusyIntervals(events, date));
+    if (!busyCache.has(key)) {
+      const day = dayStart(date);
+      const inRange = day >= first && day.getTime() <= first.getTime() + (Math.max(horizonDays, 14) + 1) * 86400000;
+      busyCache.set(key, getBusyIntervals(events, date, inRange ? { occurrences: index.get(toDayKey(day)) || [] } : {}));
+    }
     return [...busyCache.get(key), ...(placedByDay.get(key) || [])];
   };
 

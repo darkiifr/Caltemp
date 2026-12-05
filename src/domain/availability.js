@@ -90,6 +90,8 @@ export function findFreeWindows(events = [], {
 } = {}) {
   const result = [];
   let daysVisited = 0;
+  // One pass over the events for the whole range instead of one per day.
+  const index = buildOccurrenceIndex(events, from, new Date(from.getFullYear(), from.getMonth(), from.getDate() + days * 3));
   for (let offset = 0; daysVisited < days && offset < days * 3; offset += 1) {
     const day = new Date(from.getFullYear(), from.getMonth(), from.getDate() + offset);
     if (!workingDays.includes(day.getDay())) continue;
@@ -101,7 +103,7 @@ export function findFreeWindows(events = [], {
       cursor = Math.max(cursor, Math.ceil(nowMinutes / 15) * 15);
     }
     const windows = [];
-    for (const busy of getBusyIntervals(events, day)) {
+    for (const busy of getBusyIntervals(events, day, { occurrences: index.get(toDayKey(day)) || [] })) {
       if (busy.end <= cursor) continue;
       if (busy.start >= dayEndMinutes) break;
       if (busy.start - cursor >= minMinutes) windows.push([cursor, busy.start]);

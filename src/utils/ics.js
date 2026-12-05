@@ -225,10 +225,12 @@ function buildEvent(vevent, { startMs, endMs, allDay, externalId, uid, recurrenc
 }
 
 function expandSeries(master, exceptions, uid, window, emit) {
-    const event = new ICAL.Event(master);
+    // `exceptions: []` stops ical.js from scanning every VEVENT of the calendar for
+    // overrides (quadratic on big feeds); this series' own are related below.
+    const event = new ICAL.Event(master, { exceptions: [] });
     for (const exception of exceptions) {
         try {
-            event.relateException(new ICAL.Event(exception));
+            event.relateException(new ICAL.Event(exception, { exceptions: [] }));
         } catch {
             // A malformed override must not drop the whole series.
         }
@@ -322,7 +324,7 @@ export function parseICS(icsContent, options = {}) {
         try {
             if (master) {
                 if (isCancelled(master)) continue;
-                const event = new ICAL.Event(master);
+                const event = new ICAL.Event(master, { exceptions: [] });
                 const tzid = getTzid(master, 'dtstart');
                 const startMs = timeToMs(event.startDate, tzid);
                 if (startMs == null) continue;
@@ -348,7 +350,7 @@ export function parseICS(icsContent, options = {}) {
             // Overrides published without their master: keep them as one-offs.
             for (const exception of exceptions) {
                 if (isCancelled(exception)) continue;
-                const event = new ICAL.Event(exception);
+                const event = new ICAL.Event(exception, { exceptions: [] });
                 const tzid = getTzid(exception, 'dtstart');
                 const startMs = timeToMs(event.startDate, tzid);
                 if (startMs == null) continue;

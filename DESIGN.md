@@ -119,9 +119,10 @@ React building blocks:
   15 min. The keyboard alternative is Alt + ↑/↓ (15 min) and Alt + ←/→
   (one day) on a focused event.
 - **Library choice.** Motion is done with CSS and View Transitions first.
-  `framer-motion` is already a dependency and stays inside lazy chunks.
-  GSAP was not added: everything it would do is covered by the above
-  without a new dependency in the startup path.
+  `framer-motion` (Motion) is already a dependency and stays inside lazy
+  chunks. GSAP is not used: its "standard no-charge" license is not
+  MIT-compatible, and CSS plus View Transitions cover the same needs
+  without a dependency in the startup path.
 - **Reduced motion.** `useAppearance` sets `data-motion="reduce"` from the
   OS or from Settings › Organisation › Animations. Every animation and
   view transition then collapses to an instant change.
