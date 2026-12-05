@@ -137,12 +137,15 @@ export function planTaskBlocks(tasks = [], events = [], {
 
   for (const task of candidates) {
     const duration = task.estimateMinutes;
-    const deadline = task.dueDate ? new Date(task.dueDate) : null;
+    // An overdue task is placed as soon as possible rather than dropped.
+    const due = task.dueDate ? new Date(task.dueDate) : null;
+    const deadline = due && due > now ? due : null;
+    const overdue = Boolean(due && due <= now);
     let best = null;
 
     for (let offset = 0; offset < horizonDays && !best; offset += 1) {
       const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
-      const allowWeekend = deadline && deadline - day < 2 * DAY_MS;
+      const allowWeekend = overdue || (deadline && deadline - day < 2 * DAY_MS);
       if (!workingDays.includes(day.getDay()) && !allowWeekend) continue;
       if (deadline && day > deadline) break;
 
@@ -180,9 +183,9 @@ export function planTaskBlocks(tasks = [], events = [], {
     if (!best) {
       unscheduled.push({
         task,
-        reason: deadline && deadline < now
-          ? 'Échéance dépassée'
-          : 'Aucun créneau libre assez long avant l’échéance',
+        reason: deadline
+          ? 'Aucun créneau libre assez long avant l’échéance'
+          : `Aucun créneau libre de ${duration} min sur ${horizonDays} jour${horizonDays > 1 ? 's' : ''}`,
       });
       continue;
     }

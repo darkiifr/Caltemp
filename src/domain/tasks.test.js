@@ -39,6 +39,14 @@ describe('tasks', () => {
     expect(planTaskBlocks(tasks, [], { now }).unscheduled).toHaveLength(1);
   });
 
+  it('places overdue tasks in the next free slot instead of dropping them', () => {
+    const tasks = [normalizeTask({ id: 'late', estimateMinutes: 30, dueDate: new Date(now.getTime() - 86400000).toISOString() })];
+    const { proposals, unscheduled } = planTaskBlocks(tasks, [], { now });
+    expect(unscheduled).toHaveLength(0);
+    expect(proposals[0].taskId).toBe('late');
+    expect(proposals[0].start.getTime()).toBeGreaterThan(now.getTime());
+  });
+
   it('links blocks to tasks and unschedules when a block disappears', () => {
     const task = normalizeTask({ id: 't', title: 'Write', estimateMinutes: 45, scheduledEventId: 'e1' });
     expect(buildTaskBlockEvent(task, new Date(at(8, 10)))).toMatchObject({ taskId: 't', durationMinutes: 45, kind: 'task-block' });

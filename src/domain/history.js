@@ -10,7 +10,18 @@ export const HISTORY_LIMIT = 100;
 export const HISTORY_FILE = 'history.json';
 
 // Bookkeeping fields written by background work: never worth an undo step.
-const VOLATILE_FIELDS = new Set(['notifiedOccurrences', 'lastSyncedAt', 'caldavEtag', 'caldavSyncedAt']);
+const VOLATILE_FIELDS = new Set(['notifiedOccurrences', 'lastSyncedAt', 'caldavEtag', 'caldavSyncedAt', 'caldav']);
+
+// Undo restores what the user changed, but keeps the live sync bookkeeping
+// (server ETag, reminder marks) of the current copy.
+function withLiveVolatile(target, current) {
+  if (!current) return target;
+  const merged = { ...target };
+  for (const key of VOLATILE_FIELDS) {
+    if (key in current) merged[key] = current[key];
+  }
+  return merged;
+}
 
 function stableComparable(event) {
   if (!event) return null;
@@ -108,7 +119,7 @@ export function applyChanges(events = [], changes = [], direction = 'after') {
     const index = byId.get(change.id);
     if (target) {
       if (index === undefined) appended.push(target);
-      else result[index] = target;
+      else result[index] = withLiveVolatile(target, events[index]);
     } else if (index !== undefined) {
       removed.add(index);
     }
