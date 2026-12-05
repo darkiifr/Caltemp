@@ -1,4 +1,5 @@
 mod local_ai;
+mod native;
 
 use discord_rich_presence::{activity, DiscordIpc, DiscordIpcClient};
 use serde::Deserialize;
@@ -37,6 +38,7 @@ struct DiscordActivityPayload {
 }
 
 #[tauri::command]
+#[cfg_attr(target_os = "linux", allow(unused_variables))]
 fn set_window_effect(window: tauri::WebviewWindow, effect: &str) {
     #[cfg(target_os = "windows")]
     {
@@ -136,10 +138,16 @@ fn discord_rpc_clear(state: tauri::State<'_, DiscordRpcState>) -> Result<(), Str
     Ok(())
 }
 
-const PORTABLE_FILES: [&str; 2] = ["events.json", "settings.json"];
-
 fn is_allowed_portable_file(file_name: &str) -> bool {
-    PORTABLE_FILES.contains(&file_name)
+    native::is_allowed_data_file(file_name)
+}
+
+/// Where data files live: next to the executable in portable mode, AppData otherwise.
+pub(crate) fn data_dir_for(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
+    if portable_mode_enabled() {
+        return portable_data_dir();
+    }
+    app.path().app_data_dir().map_err(|error| error.to_string())
 }
 
 fn portable_mode_enabled() -> bool {
@@ -180,14 +188,8 @@ fn read_portable_data_file(file_name: String) -> Result<Option<String>, String> 
         return Err("Fichier portable non autorisé".to_string());
     }
 
-    let path = portable_data_dir()?.join(file_name);
-    if !path.exists() {
-        return Ok(None);
-    }
-
-    std::fs::read_to_string(path)
-        .map(Some)
-        .map_err(|error| error.to_string())
+    let dir = portable_data_dir()?;
+    Ok(native::read_with_recovery(&dir, &file_name)?.map(|(content, _)| content))
 }
 
 #[tauri::command]
@@ -197,8 +199,7 @@ fn write_portable_data_file(file_name: String, content: String) -> Result<(), St
     }
 
     let dir = portable_data_dir()?;
-    std::fs::create_dir_all(&dir).map_err(|error| error.to_string())?;
-    std::fs::write(dir.join(file_name), content).map_err(|error| error.to_string())
+    native::write_atomic(&dir, &file_name, &content)
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -206,6 +207,7 @@ pub fn run() {
     tauri::Builder::default()
         .manage(DiscordRpcState::default())
         .manage(local_ai::LocalAiState::default())
+        .manage(native::QuickCaptureState::default())
         .plugin(tauri_plugin_autostart::Builder::new().build())
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             let window = app.get_webview_window("main").expect("no main window");
@@ -224,7 +226,28 @@ pub fn run() {
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(
+            tauri_plugin_global_shortcut::Builder::new()
+                .with_handler(|app, _shortcut, event| {
+                    if event.state() == tauri_plugin_global_shortcut::ShortcutState::Pressed {
+                        native::toggle_quick_capture(app);
+                    }
+                })
+                .build(),
+        )
         .setup(|app| {
+            {
+                // System-wide quick capture; the frontend re-applies the user's choice at startup.
+                let handle = app.handle().clone();
+                let state = handle.state::<native::QuickCaptureState>();
+                if let Err(error) = native::quick_capture_set_shortcut(
+                    handle.clone(),
+                    state,
+                    native::DEFAULT_QUICK_CAPTURE_SHORTCUT.to_string(),
+                ) {
+                    eprintln!("{error}");
+                }
+            }
             local_ai::spawn_idle_watchdog(app.handle());
             let window = app.get_webview_window("main").unwrap();
 
@@ -253,6 +276,8 @@ pub fn run() {
             let settings_i = MenuItem::with_id(app, "settings", "Paramètres", true, None::<&str>)?;
             let commands_i =
                 MenuItem::with_id(app, "commands", "Palette de commandes", true, None::<&str>)?;
+            let capture_i =
+                MenuItem::with_id(app, "quick_capture", "Capture rapide", true, None::<&str>)?;
             let separator_1 = PredefinedMenuItem::separator(app)?;
             let separator_2 = PredefinedMenuItem::separator(app)?;
             let quit_i = MenuItem::with_id(app, "quit", "Quitter Caltemp", true, None::<&str>)?;
@@ -261,6 +286,7 @@ pub fn run() {
                 &[
                     &show_i,
                     &separator_1,
+                    &capture_i,
                     &new_event_i,
                     &dexter_i,
                     &reminders_i,
@@ -296,6 +322,9 @@ pub fn run() {
                     "commands" => {
                         emit_tray_action(app, "commands");
                     }
+                    "quick_capture" => {
+                        native::toggle_quick_capture(app);
+                    }
                     _ => {}
                 })
                 .on_tray_icon_event(|tray, event| match event {
@@ -328,7 +357,14 @@ pub fn run() {
             local_ai::local_ai_uninstall,
             local_ai::local_ai_ensure_server,
             local_ai::local_ai_touch,
-            local_ai::local_ai_stop
+            local_ai::local_ai_stop,
+            native::data_file_read,
+            native::data_file_write,
+            native::secret_set,
+            native::secret_get,
+            native::secret_delete,
+            native::quick_capture_hide,
+            native::quick_capture_set_shortcut
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
