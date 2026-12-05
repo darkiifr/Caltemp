@@ -140,29 +140,47 @@ ThoughtBlock.displayName = "ThoughtBlock";
 
 const ConfirmationCard = ({ confirmation, onResolve }) => {
     const pending = confirmation.status === 'pending';
+    const preview = confirmation.preview;
     return (
-        <div className="mt-3 rounded-xl border border-amber-300/20 bg-amber-400/[0.06] p-3 text-sm text-white/85">
-            <div>{confirmation.label}</div>
+        <div className="mt-3 rounded-[10px] bg-surface-2 p-3 text-sm text-fg shadow-[inset_0_0_0_1px_var(--ct-line)]" role="group" aria-label="Action à confirmer">
+            <div className="flex items-center gap-2 text-[12px] font-medium text-warning">
+                <span className="h-1.5 w-1.5 rounded-full bg-warning" /> Action à confirmer
+            </div>
+            <div className="mt-1.5">{confirmation.label}</div>
+            {preview && (
+                <div
+                    className={`ct-event mt-2.5 px-3 py-2 ${pending ? '' : 'opacity-60'}`}
+                    style={{ '--ev': preview.color || 'var(--ct-fg-subtle)', position: 'relative' }}
+                >
+                    <div className={`text-[13px] font-medium ${confirmation.status === 'done' ? 'line-through' : ''}`}>{preview.title}</div>
+                    <div className="mt-0.5 text-[11.5px] text-fg-subtle">
+                        {preview.when}
+                        {preview.durationMinutes ? ` · ${preview.durationMinutes} min` : ''}
+                        {preview.location ? ` · ${preview.location}` : ''}
+                        {preview.recurring ? ' · toute la série' : ''}
+                    </div>
+                </div>
+            )}
             {pending ? (
                 <div className="mt-3 flex gap-2">
                     <button
                         type="button"
                         onClick={() => onResolve(true)}
-                        className="rounded-lg bg-red-500/80 px-3 py-1.5 text-xs font-medium text-white hover:bg-red-500"
+                        className="ct-press rounded-[7px] bg-danger px-3 py-1.5 text-xs font-medium text-white hover:brightness-110"
                     >
                         {confirmation.confirmLabel || 'Confirmer'}
                     </button>
                     <button
                         type="button"
                         onClick={() => onResolve(false)}
-                        className="rounded-lg px-3 py-1.5 text-xs text-white/60 hover:bg-white/10 hover:text-white"
+                        className="rounded-[7px] px-3 py-1.5 text-xs text-fg-subtle hover:bg-hover hover:text-fg"
                     >
                         Annuler
                     </button>
                 </div>
             ) : (
-                <div className="mt-2 text-xs text-white/50">
-                    {confirmation.status === 'done' ? 'Fait.' : confirmation.status === 'error' ? 'Échec de l’action.' : 'Annulé.'}
+                <div className="mt-2 text-xs text-fg-subtle">
+                    {confirmation.status === 'done' ? 'Fait. Annulable avec Ctrl+Z ou depuis l’historique.' : confirmation.status === 'error' ? 'Échec de l’action.' : 'Annulé.'}
                 </div>
             )}
         </div>
@@ -182,7 +200,7 @@ const MessageItem = React.memo(({ msg, onResolveConfirmation }) => {
             <div className={`flex max-w-[92%] ${isUser ? 'flex-row-reverse lg:max-w-[72%]' : 'w-full lg:max-w-[82%]'}`}>
                 <div className={`relative min-w-0 px-4 py-3 text-[15px] leading-7 ${
                     isUser
-                        ? 'rounded-[22px] bg-[#2f2f2f] text-white shadow-[0_8px_28px_rgba(0,0,0,0.22)]'
+                        ? 'rounded-[22px] bg-surface-2 text-white shadow-[0_8px_28px_rgba(0,0,0,0.22)]'
                         : 'text-white'
                 }`}>
                 <div className="prose prose-invert max-w-none prose-p:leading-7 prose-pre:p-0 prose-p:mb-3 prose-p:last:mb-0">
@@ -279,7 +297,11 @@ function historyForModel(messages = []) {
         }));
 }
 
-export default function Dexter({ onClose, settings, events = [], onAddEvent, onOpenSettingsTab, onExportPng, onExportPdf, toolHost, onLocalAiChange }) {
+export default function Dexter({ onClose, settings, events = [], tasks = [], appContext = null, onAddEvent, onOpenSettingsTab, onExportPng, onExportPdf, toolHost, onLocalAiChange }) {
+    const contextRef = useRef(null);
+    useEffect(() => {
+        contextRef.current = appContext ? { ...appContext, tasks } : { tasks };
+    }, [appContext, tasks]);
     const initialHistoryRef = useRef(null);
     if (!initialHistoryRef.current) initialHistoryRef.current = loadDexterHistoryState();
     const [conversationHistory, setConversationHistory] = useState(initialHistoryRef.current.conversations);
@@ -566,7 +588,7 @@ export default function Dexter({ onClose, settings, events = [], onAddEvent, onO
 
         try {
             const now = new Date();
-            let system = buildDexterSystemPrompt({ now, settings, upcoming: upcomingForPrompt(eventsRef.current, now) });
+            let system = buildDexterSystemPrompt({ now, settings, upcoming: upcomingForPrompt(eventsRef.current, now), context: contextRef.current });
             if (isThink) {
                 system += "\n\nRéfléchis d’abord étape par étape dans des balises <thought>...</thought>, puis donne ta réponse.";
             }
@@ -676,8 +698,8 @@ export default function Dexter({ onClose, settings, events = [], onAddEvent, onO
     };
 
     return (
-        <div className="flex h-full w-full overflow-hidden bg-[#0a0a0a] relative">
-            <aside className="hidden w-72 shrink-0 border-r border-white/10 bg-[#111111] p-3 lg:flex lg:flex-col">
+        <div className="flex h-full w-full overflow-hidden bg-canvas relative">
+            <aside className="hidden w-72 shrink-0 border-r border-white/10 bg-canvas p-3 lg:flex lg:flex-col">
                 <button
                     type="button"
                     onClick={startNewConversation}
@@ -719,7 +741,7 @@ export default function Dexter({ onClose, settings, events = [], onAddEvent, onO
             {/* Split Screen Logic */}
             <div className="flex-1 flex flex-col min-w-0 relative z-10">
                 {/* Header */}
-                <div className="h-16 flex items-center justify-between px-6 shrink-0 border-b border-white/5 bg-[#0a0a0a]">
+                <div className="h-16 flex items-center justify-between px-6 shrink-0 border-b border-white/5 bg-canvas">
                     <div className="flex items-center gap-3">
                         <div>
                             <h1 className="text-xl font-semibold tracking-tight text-white">Dexter</h1>
