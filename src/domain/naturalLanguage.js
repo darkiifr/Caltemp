@@ -438,7 +438,8 @@ export function parseNaturalInput(input = '', { now = new Date(), categories = [
     return `${start}-${end}`;
   });
   if (timeMinutes === null) {
-    scanner.take(re(`${B}(?:à|a|at|vers|around|dès|des)?\\s*(?:${timeCore})${E}`), 'time', (match) => {
+    // "18h 45 min" is 18h for 45 minutes, not 18:45.
+    scanner.take(re(`${B}(?:à|a|at|vers|around|dès|des)?\\s*(?:${timeCore})${E}(?!\\s*(?:min(?:ute)?s?|mn)${E})`), 'time', (match) => {
       const value = readTime(match.slice(1));
       if (value === null) return null;
       timeMinutes = value;
@@ -461,6 +462,24 @@ export function parseNaturalInput(input = '', { now = new Date(), categories = [
       timeMinutes = /midi|noon/.test(match[1]) ? 12 * 60 : 0;
       result.hasTime = true;
       return timeMinutes;
+    });
+  }
+  // --- Bare durations: "15h 30min", "10h 1h30", "Sport 45 min" ----------------
+  if (result.durationMinutes === null) {
+    scanner.take(re(`${B}(\\d+\\s*(?:min(?:ute)?s?|mn))${E}`), 'duration', (match) => {
+      const minutes = parseDurationText(match[1]);
+      if (!minutes) return null;
+      result.durationMinutes = minutes;
+      return minutes;
+    });
+  }
+  // After a start time, a second hour amount can only be a length ("9h 2h").
+  if (result.durationMinutes === null && timeMinutes !== null && endMinutes === null) {
+    scanner.take(re(`${B}(\\d+(?:[.,]\\d+)?\\s*(?:h|heures?|hours?)\\s*(?:\\d{2})?)${E}`), 'duration', (match) => {
+      const minutes = parseDurationText(match[1]);
+      if (!minutes || minutes > 24 * 60) return null;
+      result.durationMinutes = minutes;
+      return minutes;
     });
   }
   scanner.take(re(`${B}(?:le |ce |this |in the )?(matin|morning|après[- ]midi|apres[- ]midi|afternoon|soir|soirée|soiree|evening|night)${E}|${B}(tonight)${E}`), 'part-of-day', (match) => {

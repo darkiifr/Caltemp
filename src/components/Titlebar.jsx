@@ -133,7 +133,7 @@ export default function Titlebar({
         </IconButton>
       </div>
 
-      {style === 'windows' && <WindowsControls />}
+      {style !== 'macos' && <WindowsControls />}
     </header>
   );
 }
