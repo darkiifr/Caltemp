@@ -8,6 +8,23 @@ const hm = (date) => [date.getHours(), date.getMinutes()];
 const ymd = (date) => [date.getFullYear(), date.getMonth() + 1, date.getDate()];
 
 describe('parseNaturalInput', () => {
+  it('reads a bare length written after the start time', () => {
+    const cases = [
+      ['Appeler Marc lundi 15h 30min @Bureau', 'Appeler Marc', [15, 0], 30],
+      ['Réunion demain 10h 1h30', 'Réunion', [10, 0], 90],
+      ['Sport 18h 45 min', 'Sport', [18, 0], 45],
+      ['Call lundi 9h 2h', 'Call', [9, 0], 120],
+      ['Point lundi 14h30 20mn', 'Point', [14, 30], 20],
+    ];
+    for (const [text, title, time, duration] of cases) {
+      const result = parse(text);
+      expect(result.title, text).toBe(title);
+      expect(hm(result.start), text).toEqual(time);
+      expect(result.durationMinutes, text).toBe(duration);
+    }
+    expect(parse('Appeler Marc lundi 15h 30min @Bureau').location).toBe('Bureau');
+  });
+
   it('reads French date, time, location and profile tags', () => {
     const result = parse('Déj avec Léa demain 12h30 @Café Lou #perso');
     expect(result.title).toBe('Déj avec Léa');

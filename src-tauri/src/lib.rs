@@ -230,7 +230,10 @@ pub fn run() {
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(|app, _shortcut, event| {
                     if event.state() == tauri_plugin_global_shortcut::ShortcutState::Pressed {
-                        native::toggle_quick_capture(app);
+                        // The handler runs on the hotkey thread: window calls made there
+                        // wait on the event loop (and never return on Linux). Hop over.
+                        let handle = app.clone();
+                        let _ = app.run_on_main_thread(move || native::toggle_quick_capture(&handle));
                     }
                 })
                 .build(),

@@ -391,7 +391,7 @@ function CalendarView({ events, settings = {}, onAddEvent, onEditEvent, onDelete
                                     }
                                 }}
                                 className={cn(
-                                    'group relative flex min-h-0 flex-col gap-0.5 overflow-hidden px-1.5 pb-1 pt-1 outline-none transition-colors duration-150',
+                                    '@container group relative flex min-h-0 flex-col gap-0.5 overflow-hidden px-1.5 pb-1 pt-1 outline-none transition-colors duration-150',
                                     column > 0 && 'border-l border-line',
                                     row > 0 && 'border-t border-line',
                                     weekend && 'bg-[color-mix(in_oklab,var(--ct-canvas)_35%,transparent)]',
@@ -438,8 +438,9 @@ function CalendarView({ events, settings = {}, onAddEvent, onEditEvent, onDelete
                                                 title={`${ev.title}${time ? ` · ${time}` : ''}`}
                                             >
                                                 {!ev.allDay && <span className="ct-dot" />}
-                                                <span className="truncate text-fg">{ev.title}</span>
-                                                {time && <span className="ct-num ml-auto shrink-0 text-[10.5px] text-fg-subtle">{time}</span>}
+                                                <span className="min-w-0 truncate text-fg">{ev.title}</span>
+                                                {/* Narrow cells keep the title; the time comes back when there is room. */}
+                                                {time && <span className="ct-num ml-auto hidden shrink-0 text-[10.5px] text-fg-subtle @min-[8.5rem]:inline">{time}</span>}
                                             </button>
                                         );
                                     })}
