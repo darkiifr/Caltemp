@@ -25,6 +25,7 @@ import { isHttpsImageUrl, resolveBackgroundImageUrl } from '../utils/background'
 import { getCompatibleWindowEffect, isWindowEffectSupported, WINDOW_EFFECTS } from '../utils/windowEffects';
 import { isAiConfigured } from '../services/ai';
 import LocalModelSetup from './LocalModelSetup';
+import AiProviderSetup from './AiProviderSetup';
 import { LOCAL_AI_CTX_CHOICES, LOCAL_AI_IDLE_TIMEOUT_CHOICES, normalizeLocalAiSettings, stopLocalServer, uninstallLocalAi } from '../services/localAi';
 import { getMostUsedAiModel, normalizeAiUsageStats } from '../domain/aiUsage';
 import { enrichUpdateWithGithubReleaseNotes } from '../domain/updateReleaseNotes';
@@ -1199,12 +1200,16 @@ export default function SettingsModal({
                                                 <div className="min-w-0">
                                                     <div className="flex flex-wrap items-center gap-2">
                                                         <h3 className="text-xl font-semibold text-white">Dexter IA</h3>
-                                                        <span className={`rounded-md px-2 py-1 text-xs font-medium ${isAiConfigured(localSettings.localAi) ? 'bg-emerald-400/10 text-emerald-100' : 'bg-white/5 text-gray-300'}`}>
-                                                            {isAiConfigured(localSettings.localAi) ? 'Modèle local prêt' : 'Modèle à installer'}
+                                                        <span className={`rounded-md px-2 py-1 text-xs font-medium ${isAiConfigured(localSettings) ? 'bg-emerald-400/10 text-emerald-100' : 'bg-white/5 text-gray-300'}`}>
+                                                            {localSettings.aiProvider?.kind === 'acp'
+                                                                ? 'Abonnement IA (agent ACP)'
+                                                                : (isAiConfigured(localSettings) ? 'Modèle local prêt' : 'Modèle à installer')}
                                                         </span>
                                                     </div>
                                                     <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-400">
-                                                        Dexter utilise un petit modèle exécuté sur cet ordinateur par llama.cpp. Aucune donnée n’est envoyée à un service d’IA en ligne, aucune clé n’est nécessaire.
+                                                        {localSettings.aiProvider?.kind === 'acp'
+                                                            ? 'Dexter passe par l’agent officiel de votre abonnement (Claude, ChatGPT, Gemini…) via le protocole ACP, sans clé d’API à saisir.'
+                                                            : 'Dexter utilise un petit modèle exécuté sur cet ordinateur par llama.cpp. Aucune donnée n’est envoyée à un service d’IA en ligne, aucune clé n’est nécessaire.'}
                                                     </p>
                                                 </div>
                                             </div>
@@ -1219,19 +1224,26 @@ export default function SettingsModal({
                                     </div>
 
                                     <div className="rounded-xl border border-white/10 bg-white/[0.035] p-6">
-                                        <h3 className="text-lg font-semibold text-white">Modèle local</h3>
+                                        <h3 className="text-lg font-semibold text-white">Moteur de Dexter</h3>
                                         <div className="mt-4">
-                                            <LocalModelSetup
-                                                localAi={localSettings.localAi}
-                                                onChange={(patch) => {
-                                                    handleChange('localAi', { ...normalizeLocalAiSettings(localSettings.localAi), ...patch });
-                                                    // Installing is immediate: remember the chosen model even if the panel is closed without saving.
-                                                    onLocalAiChange?.(patch);
-                                                }}
+                                            <AiProviderSetup
+                                                aiProvider={localSettings.aiProvider}
+                                                onChange={(next) => handleChange('aiProvider', next)}
+                                                localSetup={(
+                                                    <LocalModelSetup
+                                                        localAi={localSettings.localAi}
+                                                        onChange={(patch) => {
+                                                            handleChange('localAi', { ...normalizeLocalAiSettings(localSettings.localAi), ...patch });
+                                                            // Installing is immediate: remember the chosen model even if the panel is closed without saving.
+                                                            onLocalAiChange?.(patch);
+                                                        }}
+                                                    />
+                                                )}
                                             />
                                         </div>
                                     </div>
 
+                                    {localSettings.aiProvider?.kind !== 'acp' && (
                                     <div className="rounded-xl border border-white/10 bg-white/[0.035] p-6">
                                         <h3 className="text-lg font-semibold text-white">Consommation de ressources</h3>
                                         <p className="mt-1 text-sm text-gray-400">Le modèle n’est chargé que pendant l’utilisation de Dexter. Ces réglages s’appliquent au prochain démarrage du modèle.</p>
@@ -1298,6 +1310,7 @@ export default function SettingsModal({
                                             </button>
                                         </div>
                                     </div>
+                                    )}
 
                                     <div className="rounded-xl border border-white/10 bg-white/[0.035] p-6">
                                         <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">

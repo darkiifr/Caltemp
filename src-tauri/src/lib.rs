@@ -1,3 +1,4 @@
+mod acp;
 mod local_ai;
 
 use discord_rich_presence::{activity, DiscordIpc, DiscordIpcClient};
@@ -206,6 +207,7 @@ pub fn run() {
     tauri::Builder::default()
         .manage(DiscordRpcState::default())
         .manage(local_ai::LocalAiState::default())
+        .manage(acp::AcpState::default())
         .plugin(tauri_plugin_autostart::Builder::new().build())
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             let window = app.get_webview_window("main").expect("no main window");
@@ -328,7 +330,12 @@ pub fn run() {
             local_ai::local_ai_uninstall,
             local_ai::local_ai_ensure_server,
             local_ai::local_ai_touch,
-            local_ai::local_ai_stop
+            local_ai::local_ai_stop,
+            acp::acp_workspace,
+            acp::acp_find_command,
+            acp::acp_spawn,
+            acp::acp_send,
+            acp::acp_kill
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
@@ -336,6 +343,7 @@ pub fn run() {
             // Never leave the model loaded once Caltemp quits.
             if let tauri::RunEvent::Exit = event {
                 app.state::<local_ai::LocalAiState>().shutdown();
+                app.state::<acp::AcpState>().shutdown();
             }
         });
 }
