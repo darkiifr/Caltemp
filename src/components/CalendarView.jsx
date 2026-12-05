@@ -1,17 +1,25 @@
-import React, { Suspense, lazy, memo, useState, useMemo, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
+import React, { Suspense, lazy, memo, useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import TimeGrid from './calendar/TimeGrid';
+import { Button, IconButton, Segmented } from './ui/primitives';
+import { cn } from '@/lib/utils';
 import { getHolidays } from '../utils/holidays';
 import DayDetails from './DayDetails';
 import { playBubbleSound } from '../utils/sound';
 import { getOccurrencesOnDate } from '../utils/eventUtils';
 import { buildStats } from '../domain/planning';
 import { buildOccurrenceIndex, formatEventDate, toDayKey, DEFAULT_CATEGORY_LEGEND } from '../domain/events';
-import { layoutDayEvents } from '../domain/smartScheduling';
 
 // The map (and its tile engine) is only downloaded when the view is opened.
 const RemindersMap = lazy(() => import('./RemindersMap'));
 
 const DAYS = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
+// French calendars start on Monday.
+const WEEK_DAYS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+const mondayIndex = (date) => (date.getDay() + 6) % 7;
+function startOfWeekMonday(date) {
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate() - mondayIndex(date));
+}
 const MONTHS = [
     'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
     'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'
@@ -25,8 +33,6 @@ const VIEW_OPTIONS = [
     ['week', 'Semaine'],
     ['day', 'Jour'],
     ['agenda', 'Agenda'],
-    ['focus', 'Focus'],
-    ['stats', 'Stats'],
     ['map', 'Carte'],
 ];
 const EMPTY_DAY = [];
@@ -42,7 +48,7 @@ function getVisibleRange(view, currentDate) {
     if (view === 'year') return [new Date(y, 0, 1), new Date(y, 11, 31)];
     if (view === 'month') return [new Date(y, m, 1), new Date(y, m + 1, 0)];
     if (view === 'week' || view === 'stats') {
-        const start = new Date(y, m, d - currentDate.getDay());
+        const start = startOfWeekMonday(currentDate);
         return [start, new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6)];
     }
     if (view === 'agenda') return [new Date(y, m, d), new Date(y, m, d + AGENDA_WINDOW_DAYS - 1)];
@@ -50,19 +56,17 @@ function getVisibleRange(view, currentDate) {
     return [new Date(y, m, d), new Date(y, m, d)];
 }
 
-function CalendarView({ events, settings = {}, onAddEvent, onEditEvent, onDeleteEvent, onViewChange, onSettingsPatch, showHolidays = true, showNamedays = true, navigationRequest = null }) {
+function CalendarView({ events, settings = {}, onAddEvent, onEditEvent, onDeleteEvent, onViewChange, onSettingsPatch, onMoveEvent, conflictKeys, selectedEventKey, showHolidays = true, showNamedays = true, navigationRequest = null }) {
     const [currentDate, setCurrentDate] = useState(new Date());
     const [selectedDate, setSelectedDate] = useState(new Date());
     const [view, setView] = useState('month'); // 'year', 'month', 'week', 'day', 'agenda', 'focus', 'stats'
     const [direction, setDirection] = useState('right');
     const [now, setNow] = useState(new Date());
-    const [isDocumentVisible, setIsDocumentVisible] = useState(() => typeof document === 'undefined' ? true : !document.hidden);
-    const dayScrollRef = useRef(null);
 
     // Only the day view shows the current-time line, so only tick there, aligned
     // on the minute boundary, and pause entirely while the window is hidden.
     useEffect(() => {
-        if (view !== 'day') return undefined;
+        if (view !== 'day' && view !== 'week') return undefined;
         let timeoutId;
         const schedule = () => {
             clearTimeout(timeoutId);
@@ -71,10 +75,7 @@ function CalendarView({ events, settings = {}, onAddEvent, onEditEvent, onDelete
             setNow(current);
             timeoutId = setTimeout(schedule, 60000 - (current.getSeconds() * 1000 + current.getMilliseconds()) + 50);
         };
-        const handleVisibility = () => {
-            setIsDocumentVisible(!document.hidden);
-            schedule();
-        };
+        const handleVisibility = () => schedule();
         schedule();
         document.addEventListener('visibilitychange', handleVisibility);
         return () => {
@@ -87,16 +88,6 @@ function CalendarView({ events, settings = {}, onAddEvent, onEditEvent, onDelete
         onViewChange?.(view);
     }, [onViewChange, view]);
 
-    // Scroll near the current time when entering the day view or changing day.
-    // Deliberately not tied to the minute tick, so the user's scroll position is kept.
-    const dayViewKey = view === 'day' ? toDayKey(currentDate) : null;
-    useEffect(() => {
-        if (isDocumentVisible && dayViewKey && dayScrollRef.current) {
-            const h = new Date().getHours();
-            dayScrollRef.current.scrollTo?.({ top: Math.max(0, (h - 2) * 80), behavior: 'smooth' });
-        }
-    }, [isDocumentVisible, dayViewKey]);
-
     // Holidays memo (year based)
     const currentYear = currentDate.getFullYear();
     const holidays = useMemo(() => {
@@ -107,7 +98,7 @@ function CalendarView({ events, settings = {}, onAddEvent, onEditEvent, onDelete
         const year = date.getFullYear();
         const month = date.getMonth();
         const days = new Date(year, month + 1, 0).getDate();
-        const firstDay = new Date(year, month, 1).getDay();
+        const firstDay = mondayIndex(new Date(year, month, 1));
         return { days, firstDay };
     };
 
@@ -191,25 +182,6 @@ function CalendarView({ events, settings = {}, onAddEvent, onEditEvent, onDelete
         if (targetView) changeView(targetView, 'zoom-in');
     };
 
-    // Sliding pill behind the active view button.
-    const segmentedRef = useRef(null);
-    const [indicator, setIndicator] = useState({ left: 0, width: 0 });
-    useLayoutEffect(() => {
-        const container = segmentedRef.current;
-        if (!container) return undefined;
-        const measure = () => {
-            const button = container.querySelector(`[data-view="${view}"]`);
-            if (!button) return;
-            const next = { left: button.offsetLeft, width: button.offsetWidth };
-            setIndicator(prev => (prev.left === next.left && prev.width === next.width ? prev : next));
-        };
-        measure();
-        if (typeof ResizeObserver === 'undefined') return undefined;
-        const observer = new ResizeObserver(measure);
-        observer.observe(container);
-        return () => observer.disconnect();
-    }, [view]);
-
     // External navigation (Dexter's show_calendar tool): applied once per request.
     const appliedNavigationRef = useRef(null);
     useEffect(() => {
@@ -234,15 +206,14 @@ function CalendarView({ events, settings = {}, onAddEvent, onEditEvent, onDelete
         else if (view === 'week') {
             // Week range
             const startOfWeek = new Date(currentDate);
-            startOfWeek.setDate(currentDate.getDate() - currentDate.getDay());
+            startOfWeek.setDate(currentDate.getDate() - mondayIndex(currentDate));
             const endOfWeek = new Date(startOfWeek);
             endOfWeek.setDate(startOfWeek.getDate() + 6);
             
             // Format: "Jan 1 - Jan 7, 2024" or similiar
-            const m1 = MONTHS[startOfWeek.getMonth()].substring(0, 3);
-            const m2 = MONTHS[endOfWeek.getMonth()].substring(0, 3);
-            if (m1 === m2) title = `${m1} ${startOfWeek.getDate()} - ${endOfWeek.getDate()}, ${startOfWeek.getFullYear()}`;
-            else title = `${m1} ${startOfWeek.getDate()} - ${m2} ${endOfWeek.getDate()}, ${endOfWeek.getFullYear()}`;
+            const short = (date) => date.toLocaleDateString('fr-FR', { month: 'short' }).replace('.', '');
+            if (startOfWeek.getMonth() === endOfWeek.getMonth()) title = `${startOfWeek.getDate()} – ${endOfWeek.getDate()} ${MONTHS[endOfWeek.getMonth()].toLowerCase()} ${endOfWeek.getFullYear()}`;
+            else title = `${startOfWeek.getDate()} ${short(startOfWeek)} – ${endOfWeek.getDate()} ${short(endOfWeek)} ${endOfWeek.getFullYear()}`;
         }
         else if (view === 'day') {
             title = `${DAYS[currentDate.getDay()]} ${currentDate.getDate()} ${MONTHS[currentDate.getMonth()]}`;
@@ -262,77 +233,50 @@ function CalendarView({ events, settings = {}, onAddEvent, onEditEvent, onDelete
         } else if (view === 'stats') {
             title = 'Statistiques';
             const startOfWeek = new Date(currentDate);
-            startOfWeek.setDate(currentDate.getDate() - currentDate.getDay());
+            startOfWeek.setDate(currentDate.getDate() - mondayIndex(currentDate));
             const endOfWeek = new Date(startOfWeek);
             endOfWeek.setDate(startOfWeek.getDate() + 6);
             subtitle = `Semaine du ${formatEventDate(startOfWeek, settings, { includeTime: false })} au ${formatEventDate(endOfWeek, settings, { includeTime: false })}`;
         }
 
         return (
-            <div className="flex justify-between items-center mb-4 shrink-0">
-                <div 
-                    key={`${view}-${currentDate.toString()}`} 
-                    className={`cursor-pointer hover:opacity-80 transition-opacity ${navAnimation}`}
+            <div className="mb-3 flex shrink-0 items-center justify-between gap-3">
+                <button
+                    type="button"
+                    key={`${view}-${currentDate.toString()}`}
+                    className={cn('min-w-0 text-left', navAnimation, view !== 'year' && 'cursor-zoom-out')}
                     onClick={zoomOut}
-                    title={view !== 'year' ? "Zoomer arrière" : ""}
+                    title={view !== 'year' ? 'Vue plus large' : undefined}
                 >
-                    <h2 className="text-2xl font-bold tracking-tight">
+                    <h2 className="truncate text-[22px] font-semibold leading-tight tracking-[-0.015em] text-fg">
                         {title}
                     </h2>
-                    {subtitle && (
-                        <div className="mt-1 text-xs font-medium text-white/40">
-                            {subtitle}
-                        </div>
-                    )}
-                </div>
-                <div className="flex gap-2 items-center">
-                    <div ref={segmentedRef} className="relative bg-white/5 p-1 rounded-xl flex items-center mr-2 border border-white/5 shadow-inner">
-                        <span
-                            aria-hidden="true"
-                            className="caltemp-segment-indicator absolute top-1 bottom-1 left-0 rounded-lg bg-white/15 shadow-sm"
-                            style={{
-                                width: indicator.width,
-                                transform: `translateX(${indicator.left}px)`,
-                                opacity: indicator.width ? 1 : 0,
-                            }}
-                        />
-                        {VIEW_OPTIONS.map(([v, label]) => (
-                           <button
-                                key={v}
-                                data-view={v}
-                                onClick={() => changeView(v)}
-                                aria-pressed={view === v}
-                                className={`relative z-10 px-4 py-1.5 text-xs font-semibold rounded-lg transition-colors duration-200 ${
-                                    view === v ? 'text-white' : 'text-white/40 hover:text-white/80'
-                                }`}
-                           >
-                               {label}
-                           </button>
-                        ))}
-                    </div>
-
+                    {subtitle && <div className="mt-0.5 text-[12px] text-fg-subtle">{subtitle}</div>}
+                </button>
+                <div className="flex shrink-0 items-center gap-1.5">
+                    <Segmented
+                        label="Vue du calendrier"
+                        size="sm"
+                        value={VIEW_OPTIONS.some(([v]) => v === view) ? view : 'month'}
+                        onChange={(v) => changeView(v)}
+                        options={VIEW_OPTIONS.map(([v, label]) => ({ value: v, label }))}
+                    />
                     {view !== 'map' && (
-                    <>
-                        <button onClick={() => navigate(-1)} className="p-2 hover:bg-white/10 rounded-full transition-colors">
-                            <ChevronLeft size={20} />
-                        </button>
-                        <button
-                            onClick={() => {
-                                const now = new Date();
-                                setCurrentDate(now);
-                                setSelectedDate(now);
-                                if (view === 'day' && !isSameDay(now, currentDate)) {
-                                    // Already handled by state update
-                                }
-                            }}
-                            className="px-4 py-2 text-sm font-medium bg-white/10 hover:bg-white/20 rounded-full transition-colors"
-                        >
-                            Auj.
-                        </button>
-                        <button onClick={() => navigate(1)} className="p-2 hover:bg-white/10 rounded-full transition-colors">
-                            <ChevronRight size={20} />
-                        </button>
-                    </>
+                        <div className="ml-1 flex items-center gap-0.5">
+                            <IconButton label="Période précédente" onClick={() => navigate(-1)}><ChevronLeft size={16} /></IconButton>
+                            <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => {
+                                    const today = new Date();
+                                    setCurrentDate(today);
+                                    setSelectedDate(today);
+                                }}
+                            >
+                                Aujourd’hui
+                            </Button>
+                            <IconButton label="Période suivante" onClick={() => navigate(1)}><ChevronRight size={16} /></IconButton>
+                        </div>
                     )}
                 </div>
             </div>
@@ -344,7 +288,7 @@ function CalendarView({ events, settings = {}, onAddEvent, onEditEvent, onDelete
             {MONTHS.map((monthName, monthIndex) => {
                 const isCurrentMonth = monthIndex === new Date().getMonth() && currentDate.getFullYear() === new Date().getFullYear();
                 const daysInMonth = new Date(currentDate.getFullYear(), monthIndex + 1, 0).getDate();
-                const firstDayOfMonth = new Date(currentDate.getFullYear(), monthIndex, 1).getDay(); // 0 is Sunday
+                const firstDayOfMonth = mondayIndex(new Date(currentDate.getFullYear(), monthIndex, 1));
                 
                 return (
                     <div 
@@ -365,7 +309,7 @@ function CalendarView({ events, settings = {}, onAddEvent, onEditEvent, onDelete
                         
                         <div className="grid grid-cols-7 gap-1 text-[8px] text-center">
                              {/* Days Header */}
-                            {['D','L','M','M','J','V','S'].map((d, i) => (
+                            {['L','M','M','J','V','S','D'].map((d, i) => (
                                 <div key={i} className="text-white/30">{d}</div>
                             ))}
                             
@@ -394,80 +338,121 @@ function CalendarView({ events, settings = {}, onAddEvent, onEditEvent, onDelete
 
     const renderMonthView = () => {
         const { days, firstDay } = getDaysInMonth(currentDate);
-        const totalSlots = firstDay + days;
-        const totalRows = Math.ceil(totalSlots / 7);
+        const totalRows = Math.ceil((firstDay + days) / 7);
+        const maxChips = totalRows > 5 ? 2 : 3;
 
         return (
-            <div key={rangeStartKey} className={`flex flex-col h-full gap-2 p-4 overflow-hidden ${navAnimation}`}>
-                {/* Days Header */}
-                <div className="grid grid-cols-7 gap-2 mb-2 shrink-0">
-                    {DAYS.map((day, i) => (
-                        <div key={i} className="text-center text-sm font-semibold text-white/50">{day}</div>
+            <div key={rangeStartKey} className={`flex h-full min-h-0 flex-col ${navAnimation}`}>
+                <div className="grid shrink-0 grid-cols-7 pb-1.5">
+                    {WEEK_DAYS.map((day) => (
+                        <div key={day} className="px-2 text-[11px] font-medium uppercase tracking-wider text-fg-subtle">{day}</div>
                     ))}
                 </div>
-
-                {/* Calendar Grid */}
-                <div className="flex-1 grid grid-cols-7 gap-2 overflow-y-auto custom-scrollbar" style={{ gridTemplateRows: `repeat(${totalRows}, minmax(0, 1fr))` }}>
+                <div
+                    className="grid min-h-0 flex-1 grid-cols-7 overflow-hidden rounded-[10px] shadow-[inset_0_0_0_1px_var(--ct-line)]"
+                    style={{ gridTemplateRows: `repeat(${totalRows}, minmax(0, 1fr))` }}
+                    role="grid"
+                    aria-label="Mois"
+                >
                     {Array.from({ length: totalRows * 7 }).map((_, i) => {
                         const dayNumber = i - firstDay + 1;
-                        const isCurrentMonth = dayNumber > 0 && dayNumber <= days;
-                        
                         const date = new Date(currentDate.getFullYear(), currentDate.getMonth(), dayNumber);
-                        const isTodayDate = isCurrentMonth && isToday(date);
-                        const isSelectedDate = isCurrentMonth && isSameDay(date, selectedDate);
-                        
-                        // Check events
-                        const dayEvents = isCurrentMonth ? getEventsForDay(date) : [];
+                        const inMonth = dayNumber > 0 && dayNumber <= days;
+                        const isTodayDate = isToday(date);
+                        const isSelectedDate = isSameDay(date, selectedDate);
+                        const dayEvents = getEventsForDay(date);
+                        const column = i % 7;
+                        const row = Math.floor(i / 7);
+                        const weekend = column >= 5;
 
                         return (
-                            <div 
+                            <div
                                 key={i}
-                                onClick={() => {
-                                    if (isCurrentMonth) {
-                                        setSelectedDate(date);
+                                role="gridcell"
+                                aria-selected={isSelectedDate}
+                                tabIndex={isSelectedDate ? 0 : -1}
+                                onClick={() => setSelectedDate(date)}
+                                onDoubleClick={(e) => {
+                                    if (e.target.closest('[data-event]')) return;
+                                    const d = new Date(date);
+                                    d.setHours(9, 0, 0, 0);
+                                    onAddEvent(d);
+                                }}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter') zoomIn(date, 'day');
+                                    const moves = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+                                    if (moves[e.key]) {
+                                        e.preventDefault();
+                                        const next = new Date(date);
+                                        next.setDate(next.getDate() + moves[e.key]);
+                                        setSelectedDate(next);
+                                        if (next.getMonth() !== currentDate.getMonth()) setCurrentDate(next);
+                                        requestAnimationFrame(() => e.currentTarget?.parentElement?.querySelector('[aria-selected="true"]')?.focus());
                                     }
                                 }}
-                                onDoubleClick={() => {
-                                    if (isCurrentMonth) {
-                                        zoomIn(date, 'day');
-                                    }
-                                }}
-                                className={`
-                                    flex flex-col rounded-xl p-2 transition-[background-color,border-color,box-shadow,transform] duration-200 cursor-pointer border active:scale-[0.98]
-                                    ${!isCurrentMonth ? 'opacity-30 pointer-events-none border-transparent' : ''}
-                                    ${isSelectedDate ? 'bg-white/10 border-white/20' : 'bg-white/5 border-white/5 hover:bg-white/10'}
-                                    ${isTodayDate ? 'border-blue-500/50 shadow-[inset_0_0_15px_rgba(59,130,246,0.15)]' : ''}
-                                `}
+                                className={cn(
+                                    'group relative flex min-h-0 flex-col gap-0.5 overflow-hidden px-1.5 pb-1 pt-1 outline-none transition-colors duration-150',
+                                    column > 0 && 'border-l border-line',
+                                    row > 0 && 'border-t border-line',
+                                    weekend && 'bg-[color-mix(in_oklab,var(--ct-canvas)_35%,transparent)]',
+                                    isSelectedDate ? 'bg-hover' : 'hover:bg-[color-mix(in_oklab,var(--ct-hover)_60%,transparent)]',
+                                    !inMonth && 'opacity-45',
+                                )}
                             >
-                                <div className="flex justify-end mb-1">
-                                    <span className={`
-                                        w-7 h-7 flex items-center justify-center rounded-full text-sm font-semibold
-                                        ${isTodayDate ? 'bg-blue-500 text-white' : 'text-white/80'}
-                                    `}>
-                                        {date.getDate()}
+                                <div className="flex items-center justify-between px-0.5">
+                                    <span
+                                        className={cn(
+                                            'ct-num flex h-[22px] min-w-[22px] items-center justify-center rounded-full px-1 text-[12px] font-medium',
+                                            isTodayDate ? 'bg-ember font-semibold text-ember-fg' : isSelectedDate ? 'text-fg' : 'text-fg-muted',
+                                        )}
+                                    >
+                                        {date.getDate() === 1 && !isTodayDate ? `${date.getDate()} ${MONTHS[date.getMonth()].slice(0, 3).toLowerCase()}.` : date.getDate()}
                                     </span>
+                                    <button
+                                        type="button"
+                                        aria-label={`Ajouter un événement le ${date.toLocaleDateString('fr-FR')}`}
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            const d = new Date(date);
+                                            d.setHours(9, 0, 0, 0);
+                                            onAddEvent(d);
+                                        }}
+                                        className="flex h-5 w-5 items-center justify-center rounded-[5px] text-fg-subtle opacity-0 transition-opacity hover:bg-hover hover:text-fg group-hover:opacity-100 focus-visible:opacity-100"
+                                    >
+                                        <Plus size={12} />
+                                    </button>
                                 </div>
-                                
-                                <div className="flex-1 flex flex-col gap-1 overflow-visible">
-                                     {dayEvents.slice(0, 3).map((ev, idx) => (
-                                         <div
-                                            key={ev.occurrenceKey || idx}
-                                            className="caltemp-event-in text-[10px] sm:text-xs px-1.5 py-0.5 rounded truncate shadow-sm border"
-                                            style={{
-                                                ...staggerDelay(idx, 40),
-                                                backgroundColor: `${ev.color || '#3b82f6'}26`,
-                                                borderColor: `${ev.color || '#3b82f6'}66`,
-                                                color: '#f8fafc',
-                                            }}
-                                         >
-                                             {ev.title}
-                                         </div>
-                                     ))}
-                                     {dayEvents.length > 3 && (
-                                         <div className="text-[10px] text-white/50 font-medium px-1">
-                                             +{dayEvents.length - 3} autres
-                                         </div>
-                                     )}
+                                <div className="flex min-h-0 flex-1 flex-col gap-[3px]">
+                                    {dayEvents.slice(0, maxChips).map((ev, idx) => {
+                                        const time = ev.allDay ? '' : new Date(ev.date).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+                                        return (
+                                            <button
+                                                type="button"
+                                                data-event
+                                                key={ev.occurrenceKey || idx}
+                                                onClick={(e) => { e.stopPropagation(); setSelectedDate(date); onEditEvent(ev, e.currentTarget); }}
+                                                data-conflict={conflictKeys?.has(ev.occurrenceKey) || undefined}
+                                                data-selected={selectedEventKey && ev.occurrenceKey === selectedEventKey || undefined}
+                                                className={cn('caltemp-event-in flex min-w-0 items-center gap-1.5 px-1.5 py-[2px] text-left text-[11.5px] leading-[1.35]', ev.allDay ? 'ct-event font-medium' : 'rounded-[4px] hover:bg-hover')}
+                                                style={{ ...staggerDelay(idx, 30), '--ev': ev.color || '#8b8b93' }}
+                                                title={`${ev.title}${time ? ` · ${time}` : ''}`}
+                                            >
+                                                {!ev.allDay && <span className="ct-dot" />}
+                                                <span className="truncate text-fg">{ev.title}</span>
+                                                {time && <span className="ct-num ml-auto shrink-0 text-[10.5px] text-fg-subtle">{time}</span>}
+                                            </button>
+                                        );
+                                    })}
+                                    {dayEvents.length > maxChips && (
+                                        <button
+                                            type="button"
+                                            data-event
+                                            onClick={(e) => { e.stopPropagation(); zoomIn(date, 'day'); }}
+                                            className="px-1.5 text-left text-[11px] font-medium text-fg-subtle hover:text-fg"
+                                        >
+                                            {dayEvents.length - maxChips} de plus
+                                        </button>
+                                    )}
                                 </div>
                             </div>
                         );
@@ -477,176 +462,39 @@ function CalendarView({ events, settings = {}, onAddEvent, onEditEvent, onDelete
         );
     };
 
-    const renderWeekView = () => {
-        const startOfWeek = new Date(currentDate);
-        startOfWeek.setDate(currentDate.getDate() - currentDate.getDay());
-        
-        return (
-            <div key={rangeStartKey} className={`flex h-full gap-3 overflow-hidden flex-1 ${navAnimation}`}>
-                {Array.from({ length: 7 }).map((_, i) => {
-                    const date = new Date(startOfWeek);
-                    date.setDate(startOfWeek.getDate() + i);
-                    const isTodayDate = isToday(date);
-                    const isSelectedDate = isSameDay(date, selectedDate);
-                    const dayEvents = getEventsForDay(date);
+    const handleGridCreate = useCallback((start, durationMinutes) => {
+        onAddEvent(start, durationMinutes);
+    }, [onAddEvent]);
 
-                    return (
-                        <div 
-                            key={i} 
-                            onClick={() => { setSelectedDate(date); }}
-                            className={`flex-1 flex flex-col rounded-2xl transition-colors ${isSelectedDate ? 'bg-white/5 shadow-inner' : 'hover:bg-white/[0.02]'}`}
-                        >
-                            <div className={`text-center py-4 flex flex-col items-center justify-center gap-1 ${isTodayDate ? 'text-blue-400' : 'text-white/70'}`}>
-                                <div className="text-sm font-medium">{DAYS[date.getDay()]}</div>
-                                <div className={`text-2xl font-bold flex items-center justify-center w-10 h-10 rounded-full transition-colors ${isTodayDate ? 'bg-blue-600 text-white shadow-lg shadow-blue-900/20' : ''}`}>
-                                    {date.getDate()}
-                                </div>
-                            </div>
-                            
-                            <div className="flex-1 p-2 space-y-2 overflow-y-auto custom-scrollbar">
-                                {dayEvents.map((event, idx) => (
-                                    <div 
-                                        key={event.occurrenceKey || event.id} 
-                                        onClick={(e) => { e.stopPropagation(); onEditEvent(event); }}
-                                        className="caltemp-event-in caltemp-lift px-3 py-2 rounded-xl text-sm cursor-pointer shadow-sm border hover:brightness-125"
-                                        style={{
-                                            ...staggerDelay(i + idx, 35),
-                                            backgroundColor: `${event.color || '#3b82f6'}26`,
-                                            borderColor: `${event.color || '#3b82f6'}66`,
-                                        }}
-                                    >
-                                        <div className="font-semibold text-blue-200">
-                                            {event.title}
-                                        </div>
-                                        <div className="text-xs text-blue-300/80 font-medium mt-0.5">
-                                            {new Date(event.date).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
-                                        </div>
-                                    </div>
-                                ))}
-                                
-                                <button
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        const d = new Date(date);
-                                        d.setHours(9, 0, 0, 0);
-                                        onAddEvent(d);
-                                    }}
-                                    className="w-full py-2 mt-1 flex items-center justify-center text-white/30 text-xs hover:text-white/80 hover:bg-white/10 rounded-xl transition-all opacity-0 group-hover:opacity-100 sm:opacity-100"
-                                >
-                                    <Plus size={16} />
-                                </button>
-                            </div>
-                        </div>
-                    );
-                })}
-            </div>
-        );
-    };
+    const renderTimeGrid = (days) => (
+        <div key={rangeStartKey} className={`flex min-h-0 flex-1 flex-col overflow-hidden rounded-[10px] shadow-[inset_0_0_0_1px_var(--ct-line)] ${navAnimation}`}>
+            <TimeGrid
+                days={days}
+                getOccurrences={getEventsForDay}
+                now={now}
+                hourHeight={days.length > 1 ? 44 : 56}
+                workHours={settings.workHours}
+                conflictKeys={conflictKeys}
+                selectedKey={selectedEventKey}
+                onOpen={(event, element) => onEditEvent(event, element)}
+                onMove={onMoveEvent}
+                onCreate={handleGridCreate}
+                className="pt-2"
+            />
+        </div>
+    );
 
-    const renderDayView = () => {
-        const date = currentDate;
-        const dayLayout = layoutDayEvents(getEventsForDay(date));
-        const isTodayView = isSameDay(date, now);
-        const HOUR_HEIGHT = 80;
+    const weekDays = useMemo(() => {
+        const start = startOfWeekMonday(currentDate);
+        return Array.from({ length: 7 }, (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i));
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [rangeStartKey]);
+    const singleDay = useMemo(() => [new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate())],
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [toDayKey(currentDate)]);
 
-        return (
-            <div key={rangeStartKey} className={`flex flex-col h-full overflow-hidden ${navAnimation}`}>
-                {/* Header Actions for Day View */}
-                <div className="flex justify-end px-4 pb-2">
-                     <button
-                        onClick={() => {
-                            const d = new Date(currentDate);
-                            d.setHours(new Date().getHours() + 1, 0, 0, 0); 
-                            onAddEvent(d);
-                        }}
-                        className="text-sm text-blue-400 hover:text-blue-300 flex items-center gap-1 bg-blue-500/10 px-3 py-1 rounded-full transition-colors"
-                    >
-                        <Plus size={14} /> Nouvel événement
-                    </button>
-                </div>
-
-                <div ref={dayScrollRef} className="relative flex-1 overflow-y-auto custom-scrollbar bg-black/20 rounded-xl mx-4 mb-4">
-                    <div className="relative w-full" style={{ height: 24 * HOUR_HEIGHT }}>
-                        {/* Grid Lines & Hours */}
-                        {Array.from({ length: 24 }).map((_, i) => (
-                            <div key={i} className="absolute w-full group" style={{ top: i * HOUR_HEIGHT }}>
-                                {/* Hour Label */}
-                                <div className="absolute -top-3 left-4 w-12 text-right text-xs font-medium text-white/30 group-hover:text-white/50 transition-colors">
-                                    {i}:00
-                                </div>
-                                {/* Divider Line */}
-                                <div className="absolute top-0 left-20 right-0 border-t border-white/5 group-hover:border-white/10" />
-                            </div>
-                        ))}
-
-                        {/* Events */}
-                        {/* Events: overlapping ones are placed side by side (see layoutDayEvents) */}
-                        <div className="absolute top-0 bottom-0 left-[90px] right-4">
-                        {dayLayout.map(({ event, startMin, endMin, column, columns, span }, idx) => {
-                            const d = new Date(event.date);
-                            const top = (startMin / 60) * HOUR_HEIGHT;
-                            const height = ((endMin - startMin) / 60) * HOUR_HEIGHT;
-
-                            return (
-                                <div
-                                    key={event.occurrenceKey || event.id}
-                                    onDoubleClick={(e) => { e.stopPropagation(); onEditEvent(event); }}
-                                    className="caltemp-event-in caltemp-day-event absolute rounded-lg border-l-[3px] px-3 py-2 cursor-pointer hover:z-20 overflow-hidden group select-none z-10 shadow-sm"
-                                    style={{
-                                        ...staggerDelay(idx, 35),
-                                        top: `${top}px`,
-                                        height: `${height - 2}px`,
-                                        left: `calc(${(column / columns) * 100}% + ${column ? 2 : 0}px)`,
-                                        width: `calc(${(span / columns) * 100}% - ${column ? 2 : 0}px)`,
-                                        backgroundColor: `${event.color || '#3b82f6'}26`,
-                                        borderColor: event.color || '#3b82f6',
-                                    }}
-                                    title={`${event.title} (${d.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})})`}
-                                >
-                                    <div className="flex flex-col h-full pl-0.5">
-                                        <div className="flex items-baseline gap-2 mb-0.5">
-                                            <h4 className="font-bold text-white text-sm leading-tight truncate">
-                                                {event.title}
-                                            </h4>
-                                            <span className="text-[11px] font-medium text-blue-200/80">
-                                                {d.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
-                                            </span>
-                                        </div>
-                                        {event.description && (
-                                            <p className="text-white/60 text-xs mt-0.5 line-clamp-2 leading-relaxed">
-                                                {event.description}
-                                            </p>
-                                        )}
-                                    </div>
-                                </div>
-                            );
-                        })}
-                        </div>
-
-                        {/* Current Time Indicator Red Line */}
-                        {isTodayView && (
-                            <div 
-                                className="caltemp-now-line absolute left-0 right-0 top-0 z-30 pointer-events-none flex items-center"
-                                style={{ transform: `translateY(${(now.getHours() * 60 + now.getMinutes()) / 60 * HOUR_HEIGHT}px)` }}
-                            >
-                                {/* Floating Time Label */}
-                                <div className="absolute left-2 w-[70px] text-right transform -translate-y-1/2 pr-2">
-                                    <span className="text-[11px] font-bold text-red-100 bg-red-600 px-2 py-0.5 rounded-full shadow-md">
-                                        {now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
-                                    </span>
-                                </div>
-                                
-                                {/* The Line */}
-                                <div className="absolute left-20 right-0 h-[1px] bg-red-500 shadow-[0_0_4px_rgba(239,68,68,0.4)]">
-                                    <div className="absolute -left-[5px] -top-[4px] w-2.5 h-2.5 rounded-full bg-red-500 shadow-sm border border-[#121212]" />
-                                </div>
-                            </div>
-                        )}
-                    </div>
-                </div>
-            </div>
-        );
-    };
+    const renderWeekView = () => renderTimeGrid(weekDays);
+    const renderDayView = () => renderTimeGrid(singleDay);
 
     const getUpcomingEvents = (days = 30) => {
         const upcoming = [];
@@ -907,8 +755,8 @@ function CalendarView({ events, settings = {}, onAddEvent, onEditEvent, onDelete
     }, [selectedDate, getEventsForDay, showHolidays, holidays]);
 
     return (
-        <div className="flex h-full bg-transparent text-white overflow-hidden">
-            <div className="flex-1 flex flex-col p-4 overflow-hidden">
+        <div className="flex h-full overflow-hidden text-fg">
+            <div className="flex min-w-0 flex-1 flex-col overflow-hidden px-5 pb-4 pt-3">
                 {renderHeader()}
                 
                 <div key={view} className={`caltemp-view-${viewMotion} flex-1 flex flex-col min-h-0 overflow-hidden`}>
@@ -937,7 +785,7 @@ function CalendarView({ events, settings = {}, onAddEvent, onEditEvent, onDelete
                 Actually, the Day View above is just a center list. 
                 Let's hide the side panel in Day View to give more space.
             */}
-            {!['day', 'agenda', 'focus', 'stats', 'map'].includes(view) && (
+            {!['day', 'week', 'agenda', 'focus', 'stats', 'map'].includes(view) && (
                 <DayDetails
                     date={selectedDate}
                     events={selectedEvents}

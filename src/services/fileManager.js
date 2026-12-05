@@ -179,3 +179,36 @@ export async function loadDataJson(fileName, fallback = null) {
 export async function saveDataJson(fileName, value) {
     await writeDataFile(fileName, JSON.stringify(value));
 }
+
+// Coalesced JSON writers for the other data files (tasks, focus log, history...).
+const latestWriters = new Map();
+
+export function saveDataJsonLatest(fileName, value) {
+    let writer = latestWriters.get(fileName);
+    if (!writer) {
+        writer = { pending: undefined, loop: null };
+        latestWriters.set(fileName, writer);
+    }
+    writer.pending = value;
+    if (!writer.loop) {
+        writer.loop = (async () => {
+            let lastError = null;
+            try {
+                while (writer.pending !== undefined) {
+                    const snapshot = writer.pending;
+                    writer.pending = undefined;
+                    try {
+                        await saveDataJson(fileName, snapshot);
+                        lastError = null;
+                    } catch (error) {
+                        lastError = error;
+                    }
+                }
+            } finally {
+                writer.loop = null;
+            }
+            if (lastError) throw lastError;
+        })();
+    }
+    return writer.loop;
+}
