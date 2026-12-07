@@ -10,6 +10,7 @@ export const DEFAULT_CATEGORY_LEGEND = {
 import { normalizeIcsSources } from './icsSources';
 import { normalizeAiUsageStats } from './aiUsage';
 import { DEFAULT_LOCAL_AI_SETTINGS, normalizeLocalAiSettings } from './localAiSettings';
+import { DEFAULT_AI_PROVIDER_SETTINGS, normalizeAiProviderSettings } from './aiProviderSettings';
 import { DEFAULT_PROFILES, normalizeProfiles } from './profiles';
 import { DEFAULT_TRAVEL_SETTINGS, normalizeTravelSettings } from './travelSettings';
 import { DEFAULT_FOCUS_SETTINGS, normalizeFocusSettings } from './focus';
@@ -69,6 +70,7 @@ export const DEFAULT_SETTINGS = {
   dailyBriefing: true,
   quickCaptureShortcut: 'CommandOrControl+Shift+Space',
   caldavAccounts: [],
+  aiProvider: DEFAULT_AI_PROVIDER_SETTINGS,
 };
 
 const CATEGORY_KEYWORDS = [
@@ -118,6 +120,7 @@ export function normalizeSettings(settings = {}) {
     focus: normalizeFocusSettings(safeSettings.focus),
     workHours: normalizeWorkHours(safeSettings.workHours),
     caldavAccounts: normalizeCaldavAccounts(safeSettings.caldavAccounts),
+    aiProvider: normalizeAiProviderSettings(safeSettings.aiProvider),
     soundConfig: {
       ...DEFAULT_SETTINGS.soundConfig,
       ...(safeSettings.soundConfig || {}),

@@ -31,6 +31,7 @@ import { ICS_SYNC_CONCURRENCY, computeNextIcsSyncDelay, isIcsSourceDue, mapWithC
 import { applyNotificationMarks, buildReminderNotifications, snoozeEventOccurrence } from "./domain/reminders";
 import { computeReminderCheckDelay } from "./domain/reminderScheduler";
 import { getCachedLocalAiStatus, isModelReady, refreshLocalAiStatus, subscribeLocalAiStatus } from "./services/localAi";
+import { setActiveAiSettings } from "./services/activeAiSettings";
 import { FastAverageColor } from "fast-average-color";
 import { resolveBackgroundImageUrl } from "./utils/background";
 import { getCompatibleWindowEffect } from "./utils/windowEffects";
@@ -186,7 +187,21 @@ function App() {
 
   useEffect(() => {
     settingsRef.current = settings;
+    setActiveAiSettings(settings);
   }, [settings]);
+
+  // Leaving the ACP provider (or turning Dexter off) frees the agent at once.
+  const acpActive = settings.aiEnabled !== false && settings.aiProvider?.kind === 'acp';
+  const wasAcpActiveRef = useRef(false);
+  useEffect(() => {
+    if (acpActive) {
+      wasAcpActiveRef.current = true;
+      return;
+    }
+    if (!wasAcpActiveRef.current) return;
+    wasAcpActiveRef.current = false;
+    import("./services/acpAgent").then(({ stopAcpAgent }) => stopAcpAgent()).catch(() => {});
+  }, [acpActive]);
 
   // Every event mutation goes through here: the ref is updated synchronously so
   // concurrent async flows (ICS sync, reminders, extensions) always read the
@@ -1495,6 +1510,8 @@ function App() {
     localAi: { ...(settingsRef.current.localAi || {}), ...patch },
   }), [patchSettings]);
 
+  const patchAiProvider = useCallback((aiProvider) => patchSettings({ aiProvider }), [patchSettings]);
+
   // The event editor is the most used modal: fetch it once the app is idle so
   // its first opening stays instant without weighing on startup.
   useEffect(() => {
@@ -1560,6 +1577,7 @@ function App() {
   const showLocalAiOffer = isLoaded
     && !showImportPrompt
     && settings.aiEnabled !== false
+    && settings.aiProvider?.kind !== 'acp'
     && !settings.localAi?.offerDismissed
     && Boolean(localAiStatus?.supported)
     && !localAiStatus?.installing
@@ -1826,6 +1844,7 @@ function App() {
                   onExportPdf={handleExportPdf}
                   toolHost={dexterToolHost}
                   onLocalAiChange={patchLocalAi}
+                  onAiProviderChange={patchAiProvider}
                 />
               </Suspense>
             )}

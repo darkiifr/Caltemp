@@ -1,3 +1,4 @@
+mod acp;
 mod local_ai;
 mod native;
 
@@ -208,6 +209,7 @@ pub fn run() {
         .manage(DiscordRpcState::default())
         .manage(local_ai::LocalAiState::default())
         .manage(native::QuickCaptureState::default())
+        .manage(acp::AcpState::default())
         .plugin(tauri_plugin_autostart::Builder::new().build())
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             let window = app.get_webview_window("main").expect("no main window");
@@ -367,7 +369,12 @@ pub fn run() {
             native::secret_get,
             native::secret_delete,
             native::quick_capture_hide,
-            native::quick_capture_set_shortcut
+            native::quick_capture_set_shortcut,
+            acp::acp_workspace,
+            acp::acp_find_command,
+            acp::acp_spawn,
+            acp::acp_send,
+            acp::acp_kill
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
@@ -375,6 +382,7 @@ pub fn run() {
             // Never leave the model loaded once Caltemp quits.
             if let tauri::RunEvent::Exit = event {
                 app.state::<local_ai::LocalAiState>().shutdown();
+                app.state::<acp::AcpState>().shutdown();
             }
         });
 }

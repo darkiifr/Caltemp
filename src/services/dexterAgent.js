@@ -33,7 +33,7 @@ export function describeDexterContext(context = {}, now = new Date()) {
   return `Contexte (${today}) :\n${lines.join('\n')}`;
 }
 
-export function buildDexterSystemPrompt({ now = new Date(), settings = {}, upcoming = [], context = null } = {}) {
+export function buildDexterSystemPrompt({ now = new Date(), settings = {}, upcoming = [], context = null, runsLocally = true } = {}) {
   const categories = Object.entries(settings.categoryLegend || {})
     .map(([key, meta]) => `${key} (${meta?.label || key})`)
     .join(', ');
@@ -43,7 +43,9 @@ export function buildDexterSystemPrompt({ now = new Date(), settings = {}, upcom
     : '- (aucun)';
 
   return [
-    `Tu es Dexter, l'assistant de l'agenda Caltemp. Tu tournes en local sur l'ordinateur de l'utilisateur. Réponds en français, brièvement.`,
+    runsLocally
+      ? `Tu es Dexter, l'assistant de l'agenda Caltemp. Tu tournes en local sur l'ordinateur de l'utilisateur. Réponds en français, brièvement.`
+      : `Tu es Dexter, l'assistant de l'agenda Caltemp. Réponds en français, brièvement.`,
     `Aujourd'hui : ${today} (${toLocalIso(now)}). Les dates des outils sont locales, au format AAAA-MM-JJTHH:MM.`,
     `Catégories : ${categories || 'perso'}.`,
     `Prochains événements :\n${agenda}`,

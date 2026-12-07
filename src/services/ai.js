@@ -1,6 +1,7 @@
-// Dexter's language model runs locally: llama.cpp's `llama-server`, started on
-// demand by the native layer (see services/localAi.js). It speaks the
-// OpenAI-compatible chat API, including streaming and tool calls.
+// Dexter's language model runs either locally (llama.cpp's `llama-server`,
+// started on demand by the native layer, see services/localAi.js; it speaks
+// the OpenAI-compatible chat API, including streaming and tool calls) or on
+// an ACP agent signed in to the user's own subscription (services/acpAgent.js).
 import { fetch as tauriFetch } from '@tauri-apps/plugin-http';
 import {
   ensureLocalServer,
@@ -9,12 +10,25 @@ import {
   normalizeLocalAiSettings,
   touchLocalServer,
 } from './localAi';
+import { isAcpProviderConfigured, normalizeAiProviderSettings } from '../domain/aiProviderSettings';
+import { getActiveAiSettings } from './activeAiSettings';
 
 const TOUCH_INTERVAL_MS = 15000;
 
-/** Synchronous check based on the last known native status. */
-export function isAiConfigured(settings = {}) {
-  return isModelReady(getCachedLocalAiStatus(), settings?.localAi ?? settings);
+function resolveSettings(settings) {
+  return settings && typeof settings === 'object' && Object.keys(settings).length ? settings : getActiveAiSettings();
+}
+
+/** Which engine runs Dexter: 'local' (llama.cpp) or 'acp' (the user's agent). */
+export function getAiProviderKind(settings) {
+  return normalizeAiProviderSettings(resolveSettings(settings)?.aiProvider).kind;
+}
+
+/** Synchronous check: local model installed, or an ACP agent chosen. */
+export function isAiConfigured(settings) {
+  const resolved = resolveSettings(settings);
+  if (getAiProviderKind(resolved) === 'acp') return isAcpProviderConfigured(resolved.aiProvider);
+  return isModelReady(getCachedLocalAiStatus(), resolved?.localAi);
 }
 
 function emitAiUsage(detail) {
@@ -148,19 +162,26 @@ export async function readChatStream(body, { onDelta } = {}) {
 }
 
 /**
- * One chat completion against the local model.
- * Returns `{ content, toolCalls, usage, model }`.
+ * One chat completion, on the local model or the ACP agent (`settings` are
+ * the full app settings). Returns `{ content, toolCalls, usage, model }`.
  */
 export async function chatCompletion({
   messages,
   tools,
-  settings = {},
+  settings,
   signal,
   onDelta,
   maxTokens = 1024,
   temperature = 0.4,
 }) {
-  const local = normalizeLocalAiSettings(settings?.localAi ?? settings);
+  const resolved = resolveSettings(settings);
+  if (getAiProviderKind(resolved) === 'acp') {
+    const { acpChatCompletion } = await import('./acpAgent');
+    const result = await acpChatCompletion({ messages, tools, provider: resolved.aiProvider, signal, onDelta });
+    emitAiUsage({ model: result.model, actualModel: result.model, usage: null });
+    return result;
+  }
+  const local = normalizeLocalAiSettings(resolved?.localAi);
   const send = async () => {
     const server = await ensureLocalServer(local);
     const payload = {
@@ -215,7 +236,7 @@ export async function chatCompletion({
 }
 
 /** Plain text generation (used outside Dexter's agent loop). */
-export async function generateText({ messages, context, onChunk, signal, think = false, maxTokens, settings = {} }) {
+export async function generateText({ messages, context, onChunk, signal, think = false, maxTokens, settings }) {
   const finalMessages = messages.map(message => ({ ...message }));
   const extra = [];
   if (context) extra.push(`CONTEXTE :\n${context}`);
@@ -245,6 +266,6 @@ export async function generateText({ messages, context, onChunk, signal, think =
         }
       : undefined,
   });
-  if (!content?.trim()) throw new Error('Le modèle local a renvoyé une réponse vide.');
+  if (!content?.trim()) throw new Error('Le modèle a renvoyé une réponse vide.');
   return content;
 }
