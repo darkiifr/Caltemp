@@ -1,12 +1,14 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { X } from 'lucide-react';
-import { chatCompletion, isAiConfigured, searchWeb } from '../services/ai';
+import { chatCompletion, getAiProviderKind, isAiConfigured, searchWeb } from '../services/ai';
 import { ensureLocalServer } from '../services/localAi';
 import { playBubbleSound } from '../utils/sound';
 import { PromptInputBox } from './ui/ai-prompt-box';
 import { motion, AnimatePresence } from 'framer-motion';
 import CanvasView from './CanvasView';
 import LocalModelSetup, { useLocalAiStatus } from './LocalModelSetup';
+import AiProviderSetup from './AiProviderSetup';
+import { resolveAcpLaunch } from '../domain/aiProviderSettings';
 import { Search, Loader2, MessageSquare, CornerDownLeft, Plus, Trash2, HardDrive } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -279,7 +281,7 @@ function historyForModel(messages = []) {
         }));
 }
 
-export default function Dexter({ onClose, settings, events = [], onAddEvent, onOpenSettingsTab, onExportPng, onExportPdf, toolHost, onLocalAiChange }) {
+export default function Dexter({ onClose, settings, events = [], onAddEvent, onOpenSettingsTab, onExportPng, onExportPdf, toolHost, onLocalAiChange, onAiProviderChange }) {
     const initialHistoryRef = useRef(null);
     if (!initialHistoryRef.current) initialHistoryRef.current = loadDexterHistoryState();
     const [conversationHistory, setConversationHistory] = useState(initialHistoryRef.current.conversations);
@@ -299,7 +301,8 @@ export default function Dexter({ onClose, settings, events = [], onAddEvent, onO
     const toolHostRef = useRef(toolHost);
     toolHostRef.current = toolHost;
     const localAiStatus = useLocalAiStatus();
-    const aiReady = isAiConfigured(settings?.localAi);
+    const providerKind = getAiProviderKind(settings);
+    const aiReady = isAiConfigured(settings);
     const [showSetup, setShowSetup] = useState(false);
     const [toolStatus, setToolStatus] = useState('');
     const isStreaming = messages.some(message => message.isStreaming);
@@ -349,12 +352,18 @@ export default function Dexter({ onClose, settings, events = [], onAddEvent, onO
         eventsRef.current = events;
     }, [events]);
 
-    // Load the model as soon as Dexter is opened, so the first answer does not
-    // wait for it. The native watchdog unloads it again after inactivity.
-    const warmUpKey = aiReady && settings?.aiEnabled !== false ? JSON.stringify(settings?.localAi || {}) : '';
+    // Load the model (or start the ACP agent) as soon as Dexter is opened, so
+    // the first answer does not wait for it. Both are stopped after inactivity.
+    const warmUpKey = aiReady && settings?.aiEnabled !== false
+        ? JSON.stringify(providerKind === 'acp' ? { acp: settings?.aiProvider } : { local: settings?.localAi || {} })
+        : '';
     useEffect(() => {
         if (!warmUpKey) return;
-        ensureLocalServer(JSON.parse(warmUpKey)).catch((error) => console.warn('Dexter warm-up failed:', error));
+        const target = JSON.parse(warmUpKey);
+        const warmUp = target.acp
+            ? import('../services/acpAgent').then(({ ensureAcpAgent }) => ensureAcpAgent(target.acp))
+            : ensureLocalServer(target.local);
+        warmUp.catch((error) => console.warn('Dexter warm-up failed:', error));
     }, [warmUpKey]);
 
 
@@ -471,7 +480,7 @@ export default function Dexter({ onClose, settings, events = [], onAddEvent, onO
         setIsTyping(true);
         if (isSearch) setIsSearching(true);
 
-        const aiAvailable = settings?.aiEnabled !== false && isAiConfigured(settings?.localAi);
+        const aiAvailable = settings?.aiEnabled !== false && isAiConfigured(settings);
         const useLocalCommand = shouldUseLocalDexterCommand({
             source: options.source || 'typed',
             text: cleanValue,
@@ -540,7 +549,9 @@ export default function Dexter({ onClose, settings, events = [], onAddEvent, onO
                 id: Date.now() + 1,
                 role: 'assistant',
                 type: 'error',
-                content: "Je sais déjà gérer les commandes simples (créer, modifier, résumer…), mais pour le reste il me faut mon modèle local. Installez-le ci-dessous : il fonctionne hors ligne, sur cet ordinateur.",
+                content: providerKind === 'acp'
+                    ? "Je sais déjà gérer les commandes simples (créer, modifier, résumer…). Pour le reste, choisissez l’agent de votre abonnement IA ci-dessous."
+                    : "Je sais déjà gérer les commandes simples (créer, modifier, résumer…), mais pour le reste il me faut un modèle : installez le modèle local ci-dessous (hors ligne, sur cet ordinateur) ou connectez votre abonnement IA.",
             }]);
             setIsTyping(false);
             setIsSearching(false);
@@ -566,7 +577,7 @@ export default function Dexter({ onClose, settings, events = [], onAddEvent, onO
 
         try {
             const now = new Date();
-            let system = buildDexterSystemPrompt({ now, settings, upcoming: upcomingForPrompt(eventsRef.current, now) });
+            let system = buildDexterSystemPrompt({ now, settings, upcoming: upcomingForPrompt(eventsRef.current, now), runsLocally: providerKind !== 'acp' });
             if (isThink) {
                 system += "\n\nRéfléchis d’abord étape par étape dans des balises <thought>...</thought>, puis donne ta réponse.";
             }
@@ -621,7 +632,7 @@ export default function Dexter({ onClose, settings, events = [], onAddEvent, onO
                 complete: ({ messages: requestMessages, tools, onDelta }) => chatCompletion({
                     messages: requestMessages,
                     tools,
-                    settings: settings?.localAi,
+                    settings,
                     signal,
                     maxTokens: isCanvas || isThink ? 1600 : 700,
                     temperature: isThink ? 0.6 : 0.3,
@@ -663,6 +674,7 @@ export default function Dexter({ onClose, settings, events = [], onAddEvent, onO
                 return;
             }
             const message = String(error?.message || error);
+            if (error?.name === 'AcpAuthRequiredError') setShowSetup(true);
             setMessages(prev => [
                 ...prev.filter(msg => msg.id !== assistantMsgId || msg.content),
                 { id: Date.now(), role: 'assistant', type: 'error', content: message },
@@ -728,12 +740,14 @@ export default function Dexter({ onClose, settings, events = [], onAddEvent, onO
                             type="button"
                             onClick={() => setShowSetup(value => !value)}
                             className={`ml-1 inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] ${aiReady ? 'border-emerald-300/15 bg-emerald-400/[0.06] text-emerald-100/80' : 'border-white/10 bg-white/5 text-white/50'}`}
-                            title="Modèle local de Dexter"
+                            title="Moteur de Dexter"
                         >
                             <HardDrive className="h-3 w-3" />
-                            {aiReady
-                                ? `Local · ${localAiStatus?.models?.find(model => model.id === (settings?.localAi?.modelId))?.label || 'modèle installé'}`
-                                : 'Modèle local à installer'}
+                            {providerKind === 'acp'
+                                ? `Abonnement · ${resolveAcpLaunch(settings?.aiProvider).label}`
+                                : aiReady
+                                    ? `Local · ${localAiStatus?.models?.find(model => model.id === (settings?.localAi?.modelId))?.label || 'modèle installé'}`
+                                    : 'Modèle local à installer'}
                         </button>
                         {isSearching && (
                             <div className="flex items-center gap-2 px-3 py-1 bg-white/5 text-white/50 border border-white/5 rounded-md text-[10px] font-medium uppercase tracking-wider animate-pulse ml-2">
@@ -767,14 +781,19 @@ export default function Dexter({ onClose, settings, events = [], onAddEvent, onO
                         {(showSetup || (!aiReady && messages.length === 0)) && settings?.aiEnabled !== false && (
                             <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
                                 <div className="mb-3 flex items-center justify-between gap-3">
-                                    <h2 className="text-base font-semibold text-white">Modèle local de Dexter</h2>
+                                    <h2 className="text-base font-semibold text-white">Moteur de Dexter</h2>
                                     {showSetup && (
                                         <button type="button" onClick={() => setShowSetup(false)} className="rounded-lg p-1 text-white/40 hover:bg-white/10 hover:text-white" title="Masquer">
                                             <X className="h-4 w-4" />
                                         </button>
                                     )}
                                 </div>
-                                <LocalModelSetup localAi={settings?.localAi} onChange={onLocalAiChange} />
+                                <AiProviderSetup
+                                    compact
+                                    aiProvider={settings?.aiProvider}
+                                    onChange={onAiProviderChange}
+                                    localSetup={<LocalModelSetup localAi={settings?.localAi} onChange={onLocalAiChange} />}
+                                />
                             </div>
                         )}
                         {messages.length === 0 && (
@@ -784,7 +803,7 @@ export default function Dexter({ onClose, settings, events = [], onAddEvent, onO
                                 </div>
                                 <div className="mt-4">
                                     <h2 className="text-xl font-medium text-white">Comment puis-je vous aider ?</h2>
-                                    <p className="text-sm text-white/40 mt-1 max-w-sm">Créez, déplacez ou supprimez des événements, trouvez un créneau, changez de vue ou de réglage : Dexter agit directement dans Caltemp, hors ligne.</p>
+                                    <p className="text-sm text-white/40 mt-1 max-w-sm">Créez, déplacez ou supprimez des événements, trouvez un créneau, changez de vue ou de réglage : Dexter agit directement dans Caltemp.</p>
                                 </div>
                                 <div className="mt-6 grid w-full max-w-xl gap-2 sm:grid-cols-2">
                                     {quickPrompts.map((prompt) => (
