@@ -151,6 +151,13 @@ Run from repository root unless noted.
 - Simple commands still go through the deterministic parser `src/domain/dexterLocal.js` first (no model load needed).
 - To change the llama.cpp build, check the asset names on its release page and the `llama-server` flags used in `spawn_server`.
 
+### 6b) Dexter on the user's own AI subscription (ACP agents)
+- `settings.aiProvider.kind` is `local` (default, llama.cpp above) or `acp`: Dexter then drives an Agent Client Protocol agent the user is already signed in to, like T3 Code does (Claude via `@agentclientprotocol/claude-agent-acp`, Codex via `@zed-industries/codex-acp`, Gemini CLI `--acp`, or any custom command). Presets and normalization: `src/domain/aiProviderSettings.js`; UI: `src/components/AiProviderSetup.jsx` (Settings › IA and Dexter's setup panel).
+- Native side `src-tauri/src/acp.rs` only spawns the agent (login-shell PATH, own process group, empty `AppData/agent-workspace` as cwd) and relays stdout lines (`acp-message`) / exit (`acp-exit`); `acp_send`, `acp_kill`, `acp_find_command`.
+- JSON-RPC client: `src/services/acpClient.js` (protocol v1). It advertises no fs/terminal capability and refuses every `session/request_permission`: the agent must never touch the user's files.
+- `src/services/acpAgent.js` keeps one agent alive (idle stop), maps `chatCompletion` onto ACP sessions and handles `auth_required` (`authenticate` or `terminal` auth methods). Tools are described in the prompt and called with `<tool_call>` blocks (`src/domain/acpPrompt.js`), which `runDexterAgent` already parses; within one answer, only tool results are sent to the same session.
+- `chatCompletion`/`isAiConfigured` take the full settings; callers without them use the copy App.jsx registers in `src/services/activeAiSettings.js`.
+
 ### 7) Discord Rich Presence
 - `src/services/discordRpc.js` builds privacy-safe presence payloads.
 - Native IPC commands live in `src-tauri/src/lib.rs`.
@@ -164,6 +171,7 @@ Run from repository root unless noted.
   - Discord RPC commands: `discord_rpc_update`, `discord_rpc_clear`
   - Dexter local model commands: `local_ai_*` (`src-tauri/src/local_ai.rs`)
   - atomic data files, keychain secrets and quick capture: `data_file_*`, `secret_*`, `quick_capture_*` (`src-tauri/src/native.rs`)
+  - ACP agent process commands: `acp_*` (`src-tauri/src/acp.rs`)
   - tray icon/menu behavior
   - single-instance behavior
   - plugin registration (fs/http/notification/os/shell/updater/autostart/process/etc.)
