@@ -1,42 +1,11 @@
 import ICAL from 'ical.js';
 
-// Utility to generate ICS file content
+import { eventsToICalendar } from './icsWriter';
+
+// RFC 5545 export (escaping, folding, durations, all-day, RRULE, alarms).
 export function generateICS(events) {
     if (!events || events.length === 0) return '';
-
-    const formatDate = (dateStr) => {
-        // ICS date format: YYYYMMDDTHHmmssZ
-        const d = new Date(dateStr);
-        return d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
-    };
-
-    let icsContent = [
-        'BEGIN:VCALENDAR',
-        'VERSION:2.0',
-        'PRODID:-//Caltemp//EN',
-        'CALSCALE:GREGORIAN',
-        'METHOD:PUBLISH'
-    ];
-
-    events.forEach(event => {
-        const start = formatDate(event.date); // Assuming date includes time or is handled
-        // For simplicity, assuming 1 hour duration if not specified, or just all day if no time
-        const eventDate = new Date(event.date);
-        const end = formatDate(new Date(eventDate.getTime() + 60 * 60 * 1000).toISOString()); // Default 1h
-
-        icsContent.push('BEGIN:VEVENT');
-        icsContent.push(`UID:${event.id || Date.now()}@caltemp`);
-        icsContent.push(`DTSTAMP:${formatDate(new Date().toISOString())}`);
-        icsContent.push(`DTSTART:${start}`);
-        icsContent.push(`DTEND:${end}`);
-        icsContent.push(`SUMMARY:${event.title}`);
-        if(event.description) icsContent.push(`DESCRIPTION:${event.description}`);
-        icsContent.push('END:VEVENT');
-    });
-
-    icsContent.push('END:VCALENDAR');
-
-    return icsContent.join('\r\n');
+    return eventsToICalendar(events, { method: 'PUBLISH' });
 }
 
 const DAY_MS = 86400000;
@@ -158,13 +127,14 @@ const WEEKDAY_CODES = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
 
 // Caltemp's own recurrence model is "every day/week/month/year from DTSTART,
 // forever". A rule is kept native only when it means exactly that; anything
-// richer (COUNT, UNTIL, INTERVAL, several BYDAY, EXDATE, overridden instances...)
+// richer (COUNT, UNTIL, INTERVAL, several BYDAY, RDATE, overridden instances...)
 // is expanded into concrete occurrences so the calendar shows what the feed says.
+// Plain EXDATEs stay native: they map to Caltemp's own `exdates`.
 function getNativeRecurrence(vevent, start, hasExceptions) {
     const rule = vevent.getFirstPropertyValue('rrule');
     const recurrence = NATIVE_RECURRENCES[rule?.freq?.toUpperCase?.()];
     if (!rule || !recurrence || hasExceptions) return null;
-    if (vevent.getFirstProperty('exdate') || vevent.getFirstProperty('rdate')) return null;
+    if (vevent.getFirstProperty('rdate')) return null;
     if (vevent.getAllProperties('rrule').length > 1) return null;
     if (rule.count || rule.until || (rule.interval && rule.interval !== 1)) return null;
 
@@ -179,6 +149,23 @@ function getNativeRecurrence(vevent, start, hasExceptions) {
         return null;
     }
     return recurrence;
+}
+
+// EXDATEs as the local start time of each skipped occurrence. A native series
+// has at most one occurrence per day, so the excluded day is what matters.
+function readExdates(vevent, startMs, startTzid) {
+    const start = new Date(startMs);
+    const times = [];
+    for (const property of vevent.getAllProperties('exdate')) {
+        const tzid = property.getParameter('tzid') || startTzid;
+        for (const value of property.getValues()) {
+            const ms = timeToMs(value, tzid);
+            if (ms == null) continue;
+            const day = new Date(ms);
+            times.push(new Date(day.getFullYear(), day.getMonth(), day.getDate(), start.getHours(), start.getMinutes(), start.getSeconds()).getTime());
+        }
+    }
+    return Array.from(new Set(times)).sort((a, b) => a - b);
 }
 
 function parseAlarms(vevent) {
@@ -238,10 +225,12 @@ function buildEvent(vevent, { startMs, endMs, allDay, externalId, uid, recurrenc
 }
 
 function expandSeries(master, exceptions, uid, window, emit) {
-    const event = new ICAL.Event(master);
+    // `exceptions: []` stops ical.js from scanning every VEVENT of the calendar for
+    // overrides (quadratic on big feeds); this series' own are related below.
+    const event = new ICAL.Event(master, { exceptions: [] });
     for (const exception of exceptions) {
         try {
-            event.relateException(new ICAL.Event(exception));
+            event.relateException(new ICAL.Event(exception, { exceptions: [] }));
         } catch {
             // A malformed override must not drop the whole series.
         }
@@ -335,7 +324,7 @@ export function parseICS(icsContent, options = {}) {
         try {
             if (master) {
                 if (isCancelled(master)) continue;
-                const event = new ICAL.Event(master);
+                const event = new ICAL.Event(master, { exceptions: [] });
                 const tzid = getTzid(master, 'dtstart');
                 const startMs = timeToMs(event.startDate, tzid);
                 if (startMs == null) continue;
@@ -349,7 +338,9 @@ export function parseICS(icsContent, options = {}) {
 
                 const recurrence = getNativeRecurrence(master, startMs, exceptions.length > 0);
                 if (recurrence) {
-                    emit(buildEvent(master, { startMs, endMs, allDay, uid: realUid, externalId: realUid, recurrence }));
+                    const exdates = readExdates(master, startMs, tzid);
+                    const built = buildEvent(master, { startMs, endMs, allDay, uid: realUid, externalId: realUid, recurrence });
+                    emit(exdates.length ? { ...built, exdates } : built);
                 } else if (realUid) {
                     expandSeries(master, exceptions, realUid, window, emit);
                 }
@@ -359,7 +350,7 @@ export function parseICS(icsContent, options = {}) {
             // Overrides published without their master: keep them as one-offs.
             for (const exception of exceptions) {
                 if (isCancelled(exception)) continue;
-                const event = new ICAL.Event(exception);
+                const event = new ICAL.Event(exception, { exceptions: [] });
                 const tzid = getTzid(exception, 'dtstart');
                 const startMs = timeToMs(event.startDate, tzid);
                 if (startMs == null) continue;

@@ -16,7 +16,7 @@ export const ICS_SYNCED_FIELDS = [
   'title', 'date', 'endDate', 'description', 'location', 'url', 'allDay',
   'durationMinutes', 'recurrence', 'status', 'transparency', 'sequence',
   'lastModified', 'geo', 'sourceCategories', 'alarms', 'importSourceLabel',
-  'reminder', 'category', 'color', 'tags',
+  'reminder', 'category', 'color', 'tags', 'exdates',
 ];
 // Local bookkeeping that the feed never knows about.
 const LOCAL_STATE_FIELDS = ['notifiedOccurrences', 'reminderSnoozes', 'todos'];

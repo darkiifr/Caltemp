@@ -1,4 +1,5 @@
 import { getNextOccurrence, normalizeEventCached } from './events';
+import { nextDepartureTime } from './travel';
 
 const SHORT_DELAY_MS = 5000;
 const VISIBLE_IDLE_DELAY_MS = 30000;
@@ -19,8 +20,10 @@ function nextReminderTime(events = [], now = new Date()) {
   return next;
 }
 
-export function computeReminderCheckDelay({ events = [], now = new Date(), hidden = false } = {}) {
-  const nextTime = nextReminderTime(events, now);
+export function computeReminderCheckDelay({ events = [], now = new Date(), hidden = false, travel = null } = {}) {
+  const reminderTime = nextReminderTime(events, now);
+  const departureTime = travel ? nextDepartureTime(events, now, travel) : null;
+  const nextTime = [reminderTime, departureTime].filter(value => value !== null).sort((a, b) => a - b)[0] ?? null;
   if (nextTime === null) return hidden ? BACKGROUND_IDLE_DELAY_MS : VISIBLE_IDLE_DELAY_MS;
 
   const untilNext = nextTime - now.getTime();

@@ -60,7 +60,7 @@ const Marker = memo(function Marker({ cluster, z, ox, oy, selected, onSelect }) 
             onClick={(event) => { event.stopPropagation(); onSelect?.(cluster); }}
             aria-label={isCluster ? `${count} événements à cet endroit` : first.label}
             title={isCluster ? `${count} événements` : first.label}
-            className={`caltemp-map-marker absolute flex items-center justify-center rounded-full border-2 font-semibold text-white shadow-lg ${
+            className={`caltemp-map-marker absolute flex items-center justify-center rounded-full border-2 font-semibold text-fg shadow-lg ${
                 selected ? 'border-white ring-4 ring-white/30' : 'border-white/80'
             }`}
             style={{
@@ -489,20 +489,20 @@ function SlippyMap({
                 ))}
             </div>
 
-            <div data-map-control="" className="absolute right-3 top-3 z-10 flex flex-col overflow-hidden rounded-xl border border-white/10 bg-black/55 text-white shadow-lg backdrop-blur-md">
-                <button type="button" aria-label="Zoomer" className="p-2 hover:bg-white/10" onClick={() => zoomAround(Math.round(viewRef.current.zoom) + 1, null, null, true)}>
+            <div data-map-control="" className="absolute right-3 top-3 z-10 flex flex-col overflow-hidden rounded-xl border border-line bg-black/55 text-fg shadow-lg backdrop-blur-md">
+                <button type="button" aria-label="Zoomer" className="p-2 hover:bg-hover" onClick={() => zoomAround(Math.round(viewRef.current.zoom) + 1, null, null, true)}>
                     <Plus size={16} />
                 </button>
-                <button type="button" aria-label="Dézoomer" className="border-t border-white/10 p-2 hover:bg-white/10" onClick={() => zoomAround(Math.round(viewRef.current.zoom) - 1, null, null, true)}>
+                <button type="button" aria-label="Dézoomer" className="border-t border-line p-2 hover:bg-hover" onClick={() => zoomAround(Math.round(viewRef.current.zoom) - 1, null, null, true)}>
                     <Minus size={16} />
                 </button>
                 {points.length > 0 && (
-                    <button type="button" aria-label="Afficher tous les lieux" className="border-t border-white/10 p-2 hover:bg-white/10" onClick={() => fitTo(points)}>
+                    <button type="button" aria-label="Afficher tous les lieux" className="border-t border-line p-2 hover:bg-hover" onClick={() => fitTo(points)}>
                         <Maximize2 size={14} />
                     </button>
                 )}
             </div>
-            <div data-map-control="" className="absolute bottom-1 right-1 z-10 rounded bg-black/50 px-1.5 py-0.5 text-[10px] text-white/60">
+            <div data-map-control="" className="absolute bottom-1 right-1 z-10 rounded bg-black/50 px-1.5 py-0.5 text-[10px] text-fg-muted">
                 {provider.attribution}
             </div>
             {children}

@@ -66,14 +66,14 @@ export default function ContextMenu({
     onClose();
   };
 
-  const itemClass = "w-full px-3 py-2.5 text-left hover:bg-white/10 focus:bg-white/10 focus:outline-none flex items-center gap-2.5 transition-colors";
+  const itemClass = "w-full px-3 py-2.5 text-left hover:bg-hover focus:bg-hover focus:outline-none flex items-center gap-2.5 transition-colors";
 
   return (
     <div
       ref={menuRef}
       role="menu"
       aria-label="Menu Caltemp"
-      className="fixed z-50 w-[232px] overflow-hidden rounded-xl border border-white/10 bg-[#181818]/95 py-1.5 text-sm text-white shadow-2xl shadow-black/50 backdrop-blur-xl"
+      className="fixed z-50 w-[232px] overflow-hidden rounded-xl border border-line bg-panel/95 py-1.5 text-sm text-fg shadow-2xl shadow-black/50 backdrop-blur-xl"
       style={{ top: position.top, left: position.left }}
     >
       <button
@@ -82,7 +82,7 @@ export default function ContextMenu({
         onClick={() => runAction(() => onNewEvent?.(new Date()))}
         className={itemClass}
       >
-        <CalendarPlus size={15} className="text-blue-200/80" />
+        <CalendarPlus size={15} className="text-ember" />
         <span>Nouvel événement</span>
       </button>
 
@@ -92,7 +92,7 @@ export default function ContextMenu({
         onClick={() => runAction(onToggleDexter)}
         className={itemClass}
       >
-        <Bot size={15} className="text-purple-200/80" />
+        <Bot size={15} className="text-ember" />
         <span>Ouvrir Dexter</span>
       </button>
 
@@ -102,7 +102,7 @@ export default function ContextMenu({
         onClick={() => runAction(onOpenReminders)}
         className={itemClass}
       >
-        <ListTodo size={15} className="text-emerald-200/80" />
+        <ListTodo size={15} className="text-success" />
         <span>Tous les événements</span>
       </button>
 
@@ -112,11 +112,11 @@ export default function ContextMenu({
         onClick={() => runAction(onOpenCommandPalette)}
         className={itemClass}
       >
-        <Command size={15} className="text-white/50" />
+        <Command size={15} className="text-fg-subtle" />
         <span>Palette de commandes</span>
       </button>
 
-      <div className="my-1 h-px bg-white/10" />
+      <div className="my-1 h-px bg-line" />
 
       <button
         type="button"
@@ -124,7 +124,7 @@ export default function ContextMenu({
         onClick={handleReload}
         className={itemClass}
       >
-        <RefreshCw size={15} className="text-white/50" />
+        <RefreshCw size={15} className="text-fg-subtle" />
         <span>Recharger</span>
       </button>
       
@@ -137,17 +137,17 @@ export default function ContextMenu({
         }}
         className={itemClass}
       >
-        <Settings size={15} className="text-white/50" />
+        <Settings size={15} className="text-fg-subtle" />
         <span>Paramètres</span>
       </button>
 
-      <div className="my-1 h-px bg-white/10" />
+      <div className="my-1 h-px bg-line" />
 
       <button
         type="button"
         role="menuitem"
         onClick={handleCloseApp}
-        className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-red-200 transition-colors hover:bg-red-500/15 hover:text-red-100 focus:bg-red-500/15 focus:outline-none"
+        className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-danger transition-colors hover:bg-danger/15 hover:text-danger focus:bg-danger/15 focus:outline-none"
       >
         <LogOut size={15} />
         <span>Quitter</span>

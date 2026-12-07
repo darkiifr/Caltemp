@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   buildDexterSystemPrompt,
+  describeDexterContext,
   extractInlineToolCalls,
   parseToolArguments,
   runDexterAgent,
@@ -114,5 +115,25 @@ describe('agent helpers', () => {
     expect(prompt).toContain('2026-10-10T09:05');
     expect(prompt).toContain('sport (Sport)');
     expect(prompt).toContain('Match [id=e1]');
+  });
+
+  it('describes the app context without leaking unrelated data', () => {
+    const now = new Date(2026, 11, 5, 10, 0);
+    const text = describeDexterContext({
+      section: 'tasks',
+      selectedDate: new Date(2026, 11, 8),
+      activeProfile: 'work',
+      profiles: [{ id: 'work', label: 'Travail' }],
+      tasks: [
+        { title: 'Rapport', priority: 3, dueDate: new Date(2026, 11, 6).toISOString(), done: false },
+        { title: 'Fini', done: true },
+      ],
+    }, now);
+    expect(text).toContain('Écran ouvert avant Dexter : Tâches');
+    expect(text).toContain('2026-12-08');
+    expect(text).toContain('Profil actif : Travail');
+    expect(text).toContain('Rapport');
+    expect(text).not.toContain('Fini');
+    expect(buildDexterSystemPrompt({ now, context: { section: 'today' } })).toContain('Aujourd’hui');
   });
 });

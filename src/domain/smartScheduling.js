@@ -32,8 +32,9 @@ function tokenize(title = '') {
 /**
  * Busy intervals (in minutes since midnight) for a given day, merged and sorted.
  */
-export function getBusyIntervals(events, date, { excludeId } = {}) {
-  const intervals = getOccurrencesOnDate(events, date)
+export function getBusyIntervals(events, date, { excludeId, occurrences } = {}) {
+  // `occurrences` lets callers that scan many days reuse one occurrence index.
+  const intervals = (occurrences || getOccurrencesOnDate(events, date))
     .filter(event => event.id !== excludeId && blocksTime(event))
     .map(event => {
       const start = minutesOfDay(new Date(event.date));

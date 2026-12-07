@@ -5,7 +5,35 @@ import { parseDexterAction } from '../domain/dexterActions';
 
 export const MAX_AGENT_STEPS = 5;
 
-export function buildDexterSystemPrompt({ now = new Date(), settings = {}, upcoming = [], runsLocally = true } = {}) {
+const SECTION_LABELS = { today: 'Aujourd’hui', calendar: 'Calendrier', tasks: 'Tâches', insights: 'Analyses' };
+
+/** What the user is looking at, so "this day" or "my tasks" resolve without guessing. */
+export function describeDexterContext(context = {}, now = new Date()) {
+  const lines = [];
+  if (context.section && SECTION_LABELS[context.section]) lines.push(`Écran ouvert avant Dexter : ${SECTION_LABELS[context.section]}.`);
+  if (context.selectedDate) {
+    const date = new Date(context.selectedDate);
+    if (!Number.isNaN(date.getTime())) lines.push(`Jour sélectionné : ${date.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} (${toLocalIso(date).slice(0, 10)}).`);
+  }
+  if (context.activeProfile && context.activeProfile !== 'all') {
+    const profile = (context.profiles || []).find(item => item.id === context.activeProfile);
+    lines.push(`Profil actif : ${profile?.label || context.activeProfile} (les nouveaux événements y sont rattachés).`);
+  }
+  if (context.focusSession) lines.push(`Une session de concentration est en cours${context.focusSession.label ? ` : « ${context.focusSession.label} »` : ''}. Sois bref.`);
+  const open = (context.tasks || []).filter(task => !task.done);
+  if (open.length) {
+    const top = [...open]
+      .sort((a, b) => (b.priority || 0) - (a.priority || 0) || String(a.dueDate || '9').localeCompare(String(b.dueDate || '9')))
+      .slice(0, 8)
+      .map(task => `- ${task.title}${task.dueDate ? ` (échéance ${toLocalIso(new Date(task.dueDate)).slice(0, 10)})` : ''}${task.priority ? ` [P${4 - task.priority}]` : ''}`);
+    lines.push(`Tâches ouvertes (${open.length}) :\n${top.join('\n')}`);
+  }
+  if (!lines.length) return '';
+  const today = toLocalIso(now).slice(0, 10);
+  return `Contexte (${today}) :\n${lines.join('\n')}`;
+}
+
+export function buildDexterSystemPrompt({ now = new Date(), settings = {}, upcoming = [], context = null, runsLocally = true } = {}) {
   const categories = Object.entries(settings.categoryLegend || {})
     .map(([key, meta]) => `${key} (${meta?.label || key})`)
     .join(', ');
@@ -21,6 +49,7 @@ export function buildDexterSystemPrompt({ now = new Date(), settings = {}, upcom
     `Aujourd'hui : ${today} (${toLocalIso(now)}). Les dates des outils sont locales, au format AAAA-MM-JJTHH:MM.`,
     `Catégories : ${categories || 'perso'}.`,
     `Prochains événements :\n${agenda}`,
+    ...(context ? [describeDexterContext(context, now)].filter(Boolean) : []),
     'Règles :',
     '1. Utilise les outils pour lire ou modifier l’agenda, changer de vue, ouvrir un écran ou un réglage. N’invente jamais un événement ni un id : appelle list_events si besoin.',
     '2. Pour une date relative (demain, lundi…), calcule-la à partir d’aujourd’hui.',
