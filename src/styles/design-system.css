@@ -1,0 +1,377 @@
+/*
+ * Caltemp design system — "Graphite & Ember".
+ * See DESIGN.md for the rationale. Tokens are CSS variables so themes,
+ * extensions and the WebView all read the same source of truth.
+ */
+
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  /* Surfaces, from the deepest to the closest to the user. */
+  --ct-canvas: #0b0b0d;
+  --ct-bg: #0e0e11;
+  --ct-panel: #111114;
+  --ct-surface: #16161a;
+  --ct-surface-2: #1c1c21;
+  --ct-surface-3: #232329;
+  --ct-hover: rgb(255 255 255 / 0.045);
+  --ct-active: rgb(255 255 255 / 0.08);
+  --ct-line: rgb(255 255 255 / 0.07);
+  --ct-line-strong: rgb(255 255 255 / 0.13);
+  /* Text */
+  --ct-fg: #ececee;
+  --ct-fg-muted: #a3a3ab;
+  --ct-fg-subtle: #74747d;
+  --ct-fg-faint: #4b4b53;
+  /* Ember: the single brand accent (now line, focus, primary actions). */
+  --ct-ember-base: oklch(0.7 0.18 42);
+  --ct-ember: var(--caltemp-accent, var(--ct-ember-base));
+  --ct-ember-fg: #160a05;
+  --ct-ember-soft: color-mix(in oklab, var(--ct-ember) 16%, transparent);
+  --ct-ember-line: color-mix(in oklab, var(--ct-ember) 45%, transparent);
+  /* Semantic */
+  --ct-danger: oklch(0.68 0.19 24);
+  --ct-warning: oklch(0.8 0.15 80);
+  --ct-success: oklch(0.74 0.15 155);
+  --ct-info: oklch(0.72 0.12 250);
+  /* Depth */
+  --ct-shadow-sm: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 1px 2px rgb(0 0 0 / 0.4);
+  --ct-shadow-md: 0 0 0 1px var(--ct-line), 0 8px 24px -10px rgb(0 0 0 / 0.65);
+  --ct-shadow-lg: 0 0 0 1px var(--ct-line-strong), 0 24px 64px -16px rgb(0 0 0 / 0.75), 0 2px 6px rgb(0 0 0 / 0.35);
+  --ct-scrim: rgb(5 5 7 / 0.62);
+  /* Event chips: how much of the event colour tints the surface. */
+  --ct-event-tint: 15%;
+  --ct-event-tint-hover: 22%;
+
+  --background: rgb(0 0 0 / 0.6);
+  --foreground: var(--ct-fg);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --ct-canvas: #f4f3f0;
+  --ct-bg: #f9f8f6;
+  --ct-panel: #f1f0ec;
+  --ct-surface: #ffffff;
+  --ct-surface-2: #f6f5f2;
+  --ct-surface-3: #ecebe7;
+  --ct-hover: rgb(20 18 12 / 0.045);
+  --ct-active: rgb(20 18 12 / 0.08);
+  --ct-line: rgb(20 18 12 / 0.085);
+  --ct-line-strong: rgb(20 18 12 / 0.15);
+  --ct-fg: #1a1916;
+  --ct-fg-muted: #5c5a55;
+  --ct-fg-subtle: #8a8781;
+  --ct-fg-faint: #b9b6af;
+  --ct-ember-base: oklch(0.62 0.19 38);
+  --ct-ember-fg: #ffffff;
+  --ct-danger: oklch(0.56 0.2 25);
+  --ct-warning: oklch(0.62 0.14 70);
+  --ct-success: oklch(0.55 0.14 155);
+  --ct-info: oklch(0.55 0.14 250);
+  --ct-shadow-sm: 0 1px 2px rgb(20 18 12 / 0.08);
+  --ct-shadow-md: 0 0 0 1px var(--ct-line), 0 8px 24px -12px rgb(20 18 12 / 0.22);
+  --ct-shadow-lg: 0 0 0 1px var(--ct-line), 0 24px 60px -18px rgb(20 18 12 / 0.3), 0 2px 6px rgb(20 18 12 / 0.06);
+  --ct-scrim: rgb(244 243 240 / 0.6);
+  --ct-event-tint: 13%;
+  --ct-event-tint-hover: 19%;
+
+  --background: var(--ct-bg);
+  --foreground: var(--ct-fg);
+
+  /*
+   * Legacy surfaces were written as white-on-black (`text-white`,
+   * `bg-white/10`, `bg-black/40`). Tailwind v4 reads these through theme
+   * variables, so swapping them flips the whole legacy UI to ink-on-paper
+   * while components migrate to semantic tokens.
+   */
+  --color-white: #1a1916;
+  --color-black: #ffffff;
+  /* Pale tints used as text on dark backgrounds become deep tints on paper. */
+  --color-blue-100: oklch(0.42 0.14 255);
+  --color-blue-200: oklch(0.45 0.15 255);
+  --color-blue-300: oklch(0.5 0.16 255);
+  --color-blue-400: oklch(0.52 0.17 255);
+  --color-purple-100: oklch(0.42 0.15 300);
+  --color-purple-200: oklch(0.45 0.16 300);
+  --color-purple-300: oklch(0.5 0.17 300);
+  --color-red-100: oklch(0.45 0.17 25);
+  --color-red-200: oklch(0.48 0.18 25);
+  --color-red-300: oklch(0.52 0.19 25);
+  --color-red-400: oklch(0.55 0.2 25);
+  --color-green-200: oklch(0.45 0.12 150);
+  --color-green-300: oklch(0.48 0.13 150);
+  --color-green-400: oklch(0.52 0.14 150);
+  --color-amber-200: oklch(0.5 0.12 75);
+  --color-amber-300: oklch(0.52 0.13 70);
+  --color-emerald-300: oklch(0.5 0.12 165);
+}
+
+/* Text on saturated buttons stays white in both themes. */
+:root[data-theme="light"] :is([class*="bg-blue-5"], [class*="bg-blue-6"], [class*="bg-purple-5"], [class*="bg-purple-6"], [class*="bg-red-5"], [class*="bg-red-6"], [class*="bg-green-6"], [class*="bg-emerald-6"]).text-white {
+  color: #fff;
+}
+
+@theme inline {
+  --color-canvas: var(--ct-canvas);
+  --color-bg: var(--ct-bg);
+  --color-panel: var(--ct-panel);
+  --color-surface: var(--ct-surface);
+  --color-surface-2: var(--ct-surface-2);
+  --color-surface-3: var(--ct-surface-3);
+  --color-hover: var(--ct-hover);
+  --color-pressed: var(--ct-active);
+  --color-line: var(--ct-line);
+  --color-line-strong: var(--ct-line-strong);
+  --color-fg: var(--ct-fg);
+  --color-fg-muted: var(--ct-fg-muted);
+  --color-fg-subtle: var(--ct-fg-subtle);
+  --color-fg-faint: var(--ct-fg-faint);
+  --color-ember: var(--ct-ember);
+  --color-ember-fg: var(--ct-ember-fg);
+  --color-ember-soft: var(--ct-ember-soft);
+  --color-danger: var(--ct-danger);
+  --color-warning: var(--ct-warning);
+  --color-success: var(--ct-success);
+  --color-info: var(--ct-info);
+  --shadow-ct-sm: var(--ct-shadow-sm);
+  --shadow-ct-md: var(--ct-shadow-md);
+  --shadow-ct-lg: var(--ct-shadow-lg);
+  --ease-ct-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-ct-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-ct-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+:root {
+  /* Motion tokens (also mirrored in src/lib/motion.js). */
+  --ct-dur-instant: 90ms;
+  --ct-dur-fast: 140ms;
+  --ct-dur: 200ms;
+  --ct-dur-slow: 320ms;
+  --ct-dur-cinematic: 560ms;
+  --ct-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ct-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ct-ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  /* Layout */
+  --ct-titlebar-h: 40px;
+  --ct-sidebar-w: 232px;
+  --ct-radius-xs: 5px;
+  --ct-radius-sm: 7px;
+  --ct-radius: 10px;
+  --ct-radius-lg: 14px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Base                                                                */
+/* ------------------------------------------------------------------ */
+
+/* Component classes live in the components layer so Tailwind utilities on the
+   same element (position, padding, colours) always win. */
+@layer components {
+  .ct-app {
+    background: var(--ct-canvas);
+    color: var(--ct-fg);
+    transition: background-color var(--ct-dur-slow) var(--ct-ease-out), color var(--ct-dur-slow) var(--ct-ease-out);
+  }
+  .ct-app[data-transparent="true"] {
+    background: color-mix(in oklab, var(--ct-canvas) 55%, transparent);
+  }
+
+  .ct-num {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum", "kern";
+  }
+
+  .ct-eyebrow {
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ct-fg-subtle);
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--ct-ember) 32%, transparent);
+  }
+
+  :focus-visible {
+    outline: 2px solid color-mix(in oklab, var(--ct-ember) 80%, transparent);
+    outline-offset: 2px;
+    border-radius: var(--ct-radius-xs);
+  }
+
+  .ct-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--ct-line-strong) transparent;
+  }
+  .ct-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+  .ct-scroll::-webkit-scrollbar-thumb {
+    background: var(--ct-line-strong);
+    border-radius: 8px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+  .ct-scroll::-webkit-scrollbar-track { background: transparent; }
+
+  /* Hairline divider that stays 1 device pixel crisp. */
+  .ct-hairline { box-shadow: inset 0 -1px 0 var(--ct-line); }
+
+  /* Interactive rows: background only, no borders that flicker. */
+  .ct-row {
+    border-radius: var(--ct-radius-sm);
+    transition: background-color var(--ct-dur-fast) var(--ct-ease-out), color var(--ct-dur-fast) var(--ct-ease-out);
+  }
+  .ct-row:hover { background: var(--ct-hover); }
+  .ct-row[aria-current="page"],
+  .ct-row[aria-selected="true"],
+  .ct-row[data-active="true"] { background: var(--ct-active); color: var(--ct-fg); }
+
+  /* Pressable: a 1–2% dip that reads as physical without being bouncy. */
+  .ct-press { transition: transform var(--ct-dur-instant) var(--ct-ease-out); }
+  .ct-press:active { transform: scale(0.97); }
+
+  /* Event chip: tint of the event colour on the current surface + colour rail. */
+  .ct-event {
+    --ev: #8b8b93;
+    position: relative;
+    background: color-mix(in oklab, var(--ev) var(--ct-event-tint), var(--ct-surface));
+    color: var(--ct-fg);
+    border-radius: var(--ct-radius-xs);
+    box-shadow: inset 2px 0 0 var(--ev);
+    transition:
+      background-color var(--ct-dur-fast) var(--ct-ease-out),
+      box-shadow var(--ct-dur-fast) var(--ct-ease-out),
+      transform var(--ct-dur) var(--ct-ease-out),
+      opacity var(--ct-dur-fast) var(--ct-ease-out);
+  }
+  .ct-event:hover { background: color-mix(in oklab, var(--ev) var(--ct-event-tint-hover), var(--ct-surface)); }
+  .ct-event[data-selected="true"] {
+    box-shadow: inset 2px 0 0 var(--ev), 0 0 0 1.5px color-mix(in oklab, var(--ev) 70%, transparent);
+  }
+  .ct-event[data-conflict="true"] {
+    background-image: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in oklab, var(--ct-danger) 12%, transparent) 6px 8px);
+  }
+  .ct-event[data-tentative="true"] { opacity: 0.72; border: 1px dashed color-mix(in oklab, var(--ev) 55%, transparent); }
+  .ct-event[data-dragging="true"] { opacity: 0.35; }
+  .ct-event-ghost {
+    box-shadow: inset 2px 0 0 var(--ev), var(--ct-shadow-lg);
+    transform: scale(1.015);
+    z-index: 60;
+    pointer-events: none;
+  }
+
+  .ct-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--ev, var(--ct-fg-subtle)); flex: none; }
+
+  /* Kbd */
+  .ct-kbd {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 5px;
+    font-family: var(--caltemp-font-sans);
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--ct-fg-subtle);
+    background: var(--ct-surface-2);
+    box-shadow: inset 0 0 0 1px var(--ct-line), 0 1px 0 var(--ct-line);
+  }
+
+  /* Now line */
+  .ct-now-line {
+    height: 1.5px;
+    background: var(--ct-ember);
+    box-shadow: 0 0 10px color-mix(in oklab, var(--ct-ember) 55%, transparent);
+  }
+  .ct-now-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 999px;
+    background: var(--ct-ember);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ct-ember) 25%, transparent);
+  }
+
+  /* Overlay surfaces (palette, dialogs): solid surface, soft scrim. */
+  .ct-scrim {
+    background: var(--ct-scrim);
+    backdrop-filter: blur(6px) saturate(1.1);
+    -webkit-backdrop-filter: blur(6px) saturate(1.1);
+  }
+  .ct-sheet {
+    background: var(--ct-surface);
+    border-radius: var(--ct-radius-lg);
+    box-shadow: var(--ct-shadow-lg);
+  }
+
+  /* Entrance used by panels and popovers (CSS-only so it ships in the startup chunk). */
+  @keyframes ct-rise {
+    from { opacity: 0; transform: translateY(6px) scale(0.985); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes ct-fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes ct-slide-in-right {
+    from { opacity: 0; transform: translateX(12px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes ct-shimmer {
+    from { background-position: -200% 0; }
+    to { background-position: 200% 0; }
+  }
+  .ct-rise { animation: ct-rise var(--ct-dur-slow) var(--ct-ease-out) both; }
+  .ct-fade { animation: ct-fade var(--ct-dur) var(--ct-ease-out) both; }
+  .ct-slide-in { animation: ct-slide-in-right var(--ct-dur-slow) var(--ct-ease-out) both; }
+
+  /* Skeleton */
+  .ct-skeleton {
+    background: linear-gradient(90deg, var(--ct-surface-2) 25%, var(--ct-surface-3) 50%, var(--ct-surface-2) 75%);
+    background-size: 200% 100%;
+    animation: ct-shimmer 1.4s linear infinite;
+    border-radius: var(--ct-radius-xs);
+  }
+
+  /* Shared-element transitions (View Transitions API, see src/lib/motion.js). */
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--ct-dur);
+  animation-timing-function: var(--ct-ease-out);
+}
+::view-transition-group(*) {
+  animation-duration: var(--ct-dur-slow);
+  animation-timing-function: var(--ct-ease-out);
+}
+
+/* Window chrome */
+.ct-drag { -webkit-app-region: drag; }
+.ct-no-drag { -webkit-app-region: no-drag; }
+
+/* ------------------------------------------------------------------ */
+/* Reduced motion: honoured from the OS or forced from Settings.       */
+/* ------------------------------------------------------------------ */
+:root[data-motion="reduce"] *,
+:root[data-motion="reduce"] *::before,
+:root[data-motion="reduce"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  animation-delay: 0ms !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+:root[data-motion="reduce"] ::view-transition-group(*),
+:root[data-motion="reduce"] ::view-transition-old(*),
+:root[data-motion="reduce"] ::view-transition-new(*) {
+  animation: none !important;
+}
+
+/* High contrast preference: stronger lines and text. */
+@media (prefers-contrast: more) {
+  :root {
+    --ct-line: rgb(127 127 127 / 0.35);
+    --ct-line-strong: rgb(127 127 127 / 0.55);
+    --ct-fg-muted: var(--ct-fg);
+    --ct-fg-subtle: color-mix(in oklab, var(--ct-fg) 80%, transparent);
+  }
+}

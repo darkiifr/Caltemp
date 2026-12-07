@@ -106,23 +106,22 @@ export function applyNotificationMarks(events = [], notifications = []) {
   const marks = new Map();
   for (const notification of notifications) {
     for (const item of notification.items || []) {
-      marks.set(item.event.id, { key: item.occurrenceKey, phase: item.phase });
+      const list = marks.get(item.event.id) || [];
+      list.push({ key: item.occurrenceKey, phase: item.phase });
+      marks.set(item.event.id, list);
     }
   }
 
   let changed = false;
   const nextEvents = events.map(event => {
-    const mark = marks.get(event.id);
-    if (!mark) return event;
-    if (event.notifiedOccurrences?.[mark.key] === mark.phase) return event;
+    const eventMarks = marks.get(event.id);
+    if (!eventMarks) return event;
+    const pending = eventMarks.filter(mark => event.notifiedOccurrences?.[mark.key] !== mark.phase);
+    if (!pending.length) return event;
     changed = true;
-    return {
-      ...event,
-      notifiedOccurrences: {
-        ...(event.notifiedOccurrences || {}),
-        [mark.key]: mark.phase,
-      },
-    };
+    const notifiedOccurrences = { ...(event.notifiedOccurrences || {}) };
+    for (const mark of pending) notifiedOccurrences[mark.key] = mark.phase;
+    return { ...event, notifiedOccurrences };
   });
 
   return { events: nextEvents, changed };

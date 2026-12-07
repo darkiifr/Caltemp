@@ -325,6 +325,15 @@ export async function executeDexterTool(name, rawArgs, host) {
           eventId: existing.id,
           label: `Supprimer « ${existing.title} » (${formatWhen(existing.date)}) ?`,
           confirmLabel: 'Supprimer',
+          // What the user is about to lose, shown as a card in the chat.
+          preview: {
+            title: existing.title,
+            when: formatWhen(existing.date),
+            durationMinutes: existing.allDay ? null : existing.durationMinutes || 60,
+            location: existing.location || '',
+            color: existing.color || null,
+            recurring: Boolean(existing.recurrence && existing.recurrence !== 'none'),
+          },
         },
       };
     }

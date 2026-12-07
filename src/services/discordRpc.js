@@ -10,6 +10,10 @@ const VIEW_LABELS = {
   dexter: 'Assistant Dexter',
   settings: 'Paramètres',
   marketplace: 'Extensions',
+  today: 'Vue du jour',
+  tasks: 'Tâches',
+  insights: 'Analyses',
+  focus: 'Session de concentration',
 };
 
 export function buildDiscordPresence({

@@ -64,11 +64,11 @@ function EventCountdown({ date }) {
         };
     }, [date]);
 
-    if (status === 'past') return <span className="text-gray-500 text-xs">Terminé</span>;
-    if (status === 'now') return <span className="text-green-400 text-xs font-bold animate-pulse">En cours</span>;
+    if (status === 'past') return <span className="text-fg-subtle text-xs">Terminé</span>;
+    if (status === 'now') return <span className="text-success text-xs font-bold animate-pulse">En cours</span>;
 
     return (
-        <div className="flex items-center gap-1 text-xs text-blue-300 font-mono bg-blue-500/10 px-2 py-1 rounded-md">
+        <div className="flex items-center gap-1 text-xs text-ember font-mono bg-ember-soft px-2 py-1 rounded-md">
             <Clock size={12} />
             {timeLeft}
         </div>
@@ -101,22 +101,22 @@ function DayDetails({ date, events, holiday, showNamedays, onEditEvent, onDelete
     };
 
     return (
-        <div className="w-80 bg-[#1e1e1e]/30 backdrop-blur-xl border-l border-white/5 flex flex-col h-full animate-in slide-in-from-right duration-300 relative">
-            <div className="p-6 border-b border-white/5">
-                <h3 className="text-xl font-bold text-white capitalize leading-tight">
+        <div className="w-80 bg-surface/30 backdrop-blur-xl border-l border-line flex flex-col h-full animate-in slide-in-from-right duration-300 relative">
+            <div className="p-6 border-b border-line">
+                <h3 className="text-xl font-bold text-fg capitalize leading-tight">
                     {formattedDate}
                 </h3>
 
                 <div className="mt-4 space-y-2">
                     {holiday && (
-                        <div className="flex items-center gap-2 text-purple-300 bg-purple-500/10 px-3 py-2 rounded-xl border border-purple-500/20">
+                        <div className="flex items-center gap-2 text-ember bg-ember-soft px-3 py-2 rounded-xl border border-ember/40">
                             <Gift size={16} />
                             <span className="font-medium">{holiday.name}</span>
                         </div>
                     )}
 
                     {nameDay && (
-                        <div className="flex items-center gap-2 text-blue-300 bg-blue-500/10 px-3 py-2 rounded-xl border border-blue-500/20">
+                        <div className="flex items-center gap-2 text-ember bg-ember-soft px-3 py-2 rounded-xl border border-ember/40">
                             <Calendar size={16} />
                             <span className="font-medium">Fête : St {nameDay}</span>
                         </div>
@@ -125,12 +125,12 @@ function DayDetails({ date, events, holiday, showNamedays, onEditEvent, onDelete
             </div>
 
             <div className="flex-1 overflow-y-auto p-4 space-y-3 custom-scrollbar">
-                <h4 className="text-xs font-medium text-gray-400 uppercase tracking-wider px-2">
+                <h4 className="text-xs font-medium text-fg-muted uppercase tracking-wider px-2">
                     Événements ({events.length})
                 </h4>
 
                 {sortedEvents.length === 0 ? (
-                    <div className="text-center py-10 text-gray-500">
+                    <div className="text-center py-10 text-fg-subtle">
                         <p>Aucun événement</p>
                     </div>
                 ) : (
@@ -140,17 +140,17 @@ function DayDetails({ date, events, holiday, showNamedays, onEditEvent, onDelete
                             style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}
                             onContextMenu={(e) => handleContextMenu(e, event)}
                             onClick={() => { playBubbleSound(); onEditEvent && onEditEvent(event); }}
-                            className="caltemp-event-in caltemp-lift bg-white/5 hover:bg-white/10 border border-white/5 rounded-xl p-4 group cursor-pointer select-none"
+                            className="caltemp-event-in caltemp-lift bg-surface-2 hover:bg-hover border border-line rounded-xl p-4 group cursor-pointer select-none"
                         >
                             <div className="flex justify-between items-start mb-2">
-                                <h5 className="font-medium text-white truncate pr-2">{event.title}</h5>
-                                <span className="text-xs text-gray-400 whitespace-nowrap">
+                                <h5 className="font-medium text-fg truncate pr-2">{event.title}</h5>
+                                <span className="text-xs text-fg-muted whitespace-nowrap">
                                     {new Date(event.date).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
                                 </span>
                             </div>
 
                             {event.description && (
-                                <p className="text-sm text-gray-400 mb-3 line-clamp-2">
+                                <p className="text-sm text-fg-muted mb-3 line-clamp-2">
                                     {event.description}
                                 </p>
                             )}
@@ -158,7 +158,7 @@ function DayDetails({ date, events, holiday, showNamedays, onEditEvent, onDelete
                             <div className="flex justify-between items-center mt-2">
                                 <EventCountdown date={event.date} />
                                 {event.reminder && (
-                                    <AlertCircle size={14} className="text-yellow-500/50" />
+                                    <AlertCircle size={14} className="text-warning" />
                                 )}
                             </div>
                         </div>
@@ -170,19 +170,27 @@ function DayDetails({ date, events, holiday, showNamedays, onEditEvent, onDelete
             {contextMenu && (
                 <div
                     style={{ top: contextMenu.y, left: contextMenu.x }}
-                    className="fixed z-50 bg-[#252525] border border-white/10 rounded-lg shadow-xl py-1 min-w-[160px] animate-in fade-in zoom-in-95 duration-100"
+                    className="fixed z-50 bg-surface-2 border border-line rounded-lg shadow-xl py-1 min-w-[160px] animate-in fade-in zoom-in-95 duration-100"
                 >
                     <button
                         onClick={() => onEditEvent && onEditEvent(contextMenu.event)}
-                        className="w-full text-left px-4 py-2 text-sm text-white hover:bg-white/10 transition-colors"
+                        className="w-full text-left px-4 py-2 text-sm text-fg hover:bg-hover transition-colors"
                     >
                         Modifier
                     </button>
+                    {contextMenu.event.recurrence && contextMenu.event.recurrence !== 'none' && (
+                        <button
+                            onClick={() => onDeleteEvent && onDeleteEvent(contextMenu.event.id, { occurrenceDate: contextMenu.event.date })}
+                            className="w-full text-left px-4 py-2 text-sm text-danger hover:bg-danger/10 transition-colors"
+                        >
+                            Supprimer cette occurrence
+                        </button>
+                    )}
                     <button
                         onClick={() => onDeleteEvent && onDeleteEvent(contextMenu.event.id)}
-                        className="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-red-500/10 transition-colors"
+                        className="w-full text-left px-4 py-2 text-sm text-danger hover:bg-danger/10 transition-colors"
                     >
-                        Supprimer
+                        {contextMenu.event.recurrence && contextMenu.event.recurrence !== 'none' ? 'Supprimer toute la série' : 'Supprimer'}
                     </button>
                 </div>
             )}

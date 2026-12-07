@@ -49,6 +49,9 @@ tar = "0.4"
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-autostart = "2"
 tauri-plugin-single-instance = "2"
+tauri-plugin-global-shortcut = "2"
+# CalDAV passwords live in the OS credential store (Keychain, Credential Manager, Secret Service).
+keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
 tauri-plugin-updater = "2"
 
 # Smaller, faster binary: less to load and keep in memory at runtime.

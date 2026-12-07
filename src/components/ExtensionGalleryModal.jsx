@@ -183,7 +183,7 @@ function GalleryImage({ src, alt, className = '' }) {
 
   if (!canRender) {
     return (
-      <div className={`flex items-center justify-center bg-gradient-to-br from-blue-500/15 via-white/[0.04] to-red-500/10 text-white/35 ${className}`}>
+      <div className={`flex items-center justify-center bg-surface text-fg-subtle ${className}`}>
         <ImageOff className="h-8 w-8" />
       </div>
     );
@@ -216,17 +216,17 @@ export default function ExtensionGalleryModal({ gallery, onClose }) {
   const description = typeof gallery.description === 'string' ? gallery.description.trim() : '';
 
   return (
-    <div className="fixed inset-0 z-[90] bg-black/70 backdrop-blur-md flex items-center justify-center p-5">
-      <div className="w-full max-w-5xl max-h-[86vh] overflow-hidden rounded-2xl border border-white/10 bg-[#101010]/95 shadow-2xl">
-        <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-white/10">
+    <div className="fixed inset-0 z-[90] ct-scrim  flex items-center justify-center p-5">
+      <div className="w-full max-w-5xl max-h-[86vh] overflow-hidden rounded-2xl border border-line bg-canvas/95 shadow-2xl">
+        <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-line">
           <div className="min-w-0">
-            <h2 className="text-lg font-semibold text-white truncate">{title}</h2>
-            {description && <p className="text-sm text-white/50 mt-1">{description}</p>}
+            <h2 className="text-lg font-semibold text-fg truncate">{title}</h2>
+            {description && <p className="text-sm text-fg-subtle mt-1">{description}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-lg text-white/50 hover:text-white hover:bg-white/10 transition-colors"
+            className="p-2 rounded-lg text-fg-subtle hover:text-fg hover:bg-hover transition-colors"
             title="Fermer"
           >
             <X className="w-5 h-5" />
@@ -235,7 +235,7 @@ export default function ExtensionGalleryModal({ gallery, onClose }) {
 
         <div className="max-h-[calc(86vh-82px)] overflow-y-auto custom-scrollbar p-5">
           {items.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-3 min-h-64 text-white/40">
+            <div className="flex flex-col items-center justify-center gap-3 min-h-64 text-fg-subtle">
               <ImageOff className="w-10 h-10" />
               <p className="text-sm">Aucun joueur à afficher.</p>
             </div>
@@ -244,27 +244,27 @@ export default function ExtensionGalleryModal({ gallery, onClose }) {
               <button
                 type="button"
                 onClick={() => setSelectedId(null)}
-                className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.05] px-3 py-2 text-sm font-medium text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+                className="inline-flex items-center gap-2 rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm font-medium text-fg-muted transition-colors hover:bg-hover hover:text-fg"
               >
                 <ArrowLeft className="h-4 w-4" />
                 Retour aux joueurs
               </button>
 
               <div className="grid gap-5 lg:grid-cols-[300px_minmax(0,1fr)]">
-                <div className="overflow-hidden rounded-xl border border-white/10 bg-black/25">
-                  <div className="aspect-[4/5] bg-black/30">
+                <div className="overflow-hidden rounded-xl border border-line bg-canvas">
+                  <div className="aspect-[4/5] bg-canvas">
                     <GalleryImage src={selectedItem.imageUrl} alt={selectedItem.alt} className="h-full w-full object-cover" />
                   </div>
                   <div className="p-4">
-                    <h3 className="text-xl font-semibold text-white">{selectedItem.name}</h3>
-                    <p className="mt-1 text-xs uppercase tracking-wider text-white/35">
+                    <h3 className="text-xl font-semibold text-fg">{selectedItem.name}</h3>
+                    <p className="mt-1 text-xs uppercase tracking-wider text-fg-subtle">
                       {[selectedItem.position, selectedItem.era].filter(Boolean).join(' - ')}
                     </p>
                     {selectedItem.sourceUrl.startsWith('https://') && (
                       <button
                         type="button"
                         onClick={() => openLink(selectedItem.sourceUrl)}
-                        className="mt-4 inline-flex items-center gap-2 text-xs text-red-200 transition-colors hover:text-white"
+                        className="mt-4 inline-flex items-center gap-2 text-xs text-danger transition-colors hover:text-fg"
                       >
                         <ExternalLink className="h-3.5 w-3.5" />
                         {selectedItem.sourceLabel}
@@ -273,25 +273,25 @@ export default function ExtensionGalleryModal({ gallery, onClose }) {
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-white/10 bg-black/20 p-5">
+                <div className="rounded-xl border border-line bg-canvas p-5">
                   <div className="flex items-start gap-3">
-                    <BarChart3 className="mt-1 h-5 w-5 text-blue-200" />
+                    <BarChart3 className="mt-1 h-5 w-5 text-ember" />
                     <div>
-                      <h3 className="text-lg font-semibold text-white">Performances de {selectedItem.name}</h3>
+                      <h3 className="text-lg font-semibold text-fg">Performances de {selectedItem.name}</h3>
                       {selectedItem.details && (
-                        <p className="mt-2 text-sm leading-relaxed text-white/60">{selectedItem.details}</p>
+                        <p className="mt-2 text-sm leading-relaxed text-fg-muted">{selectedItem.details}</p>
                       )}
                     </div>
                   </div>
 
                   {Object.keys(selectedItem.stats).length > 0 && (
                     <div className="mt-5">
-                      <h4 className="text-sm font-semibold text-white">Statistiques</h4>
+                      <h4 className="text-sm font-semibold text-fg">Statistiques</h4>
                       <div className="mt-2 grid grid-cols-2 gap-2 md:grid-cols-4">
                         {Object.entries(selectedItem.stats).map(([label, value]) => (
-                          <div key={label} className="rounded-lg bg-white/[0.06] p-3">
-                            <div className="text-lg font-semibold text-white">{formatStatValue(value)}</div>
-                            <div className="text-xs text-white/40">{formatStatLabel(label)}</div>
+                          <div key={label} className="rounded-lg bg-surface-2 p-3">
+                            <div className="text-lg font-semibold text-fg">{formatStatValue(value)}</div>
+                            <div className="text-xs text-fg-subtle">{formatStatLabel(label)}</div>
                           </div>
                         ))}
                       </div>
@@ -300,9 +300,9 @@ export default function ExtensionGalleryModal({ gallery, onClose }) {
 
                   {selectedItem.performanceSeries.length > 0 && (
                     <div className="mt-5">
-                      <h4 className="mb-2 text-sm font-semibold text-white">Évolution</h4>
+                      <h4 className="mb-2 text-sm font-semibold text-fg">Évolution</h4>
                       <div
-                        className="flex h-40 items-end gap-2 rounded-lg bg-white/[0.04] p-3"
+                        className="flex h-40 items-end gap-2 rounded-lg bg-surface p-3"
                         role="img"
                         aria-label={`Graphique de performances de ${selectedItem.name}`}
                       >
@@ -311,9 +311,9 @@ export default function ExtensionGalleryModal({ gallery, onClose }) {
                           const height = Math.max(10, Math.round((point.value / max) * 112));
                           return (
                             <div key={point.label} className="flex min-w-0 flex-1 flex-col items-center gap-1">
-                              <div className="text-[10px] text-white/45">{point.value}</div>
-                              <div className="w-full rounded-t bg-blue-400/80" style={{ height }} />
-                              <div className="max-w-full truncate text-[10px] text-white/35">{point.label}</div>
+                              <div className="text-[10px] text-fg-subtle">{point.value}</div>
+                              <div className="w-full rounded-t bg-ember-soft" style={{ height }} />
+                              <div className="max-w-full truncate text-[10px] text-fg-subtle">{point.label}</div>
                             </div>
                           );
                         })}
@@ -323,8 +323,8 @@ export default function ExtensionGalleryModal({ gallery, onClose }) {
 
                   {selectedItem.honors.length > 0 && (
                     <div className="mt-5">
-                      <h4 className="text-sm font-semibold text-white">Palmarès</h4>
-                      <ul className="mt-2 space-y-1 text-sm text-white/55">
+                      <h4 className="text-sm font-semibold text-fg">Palmarès</h4>
+                      <ul className="mt-2 space-y-1 text-sm text-fg-muted">
                         {selectedItem.honors.map((honor) => (
                           <li key={honor}>- {honor}</li>
                         ))}
@@ -340,9 +340,9 @@ export default function ExtensionGalleryModal({ gallery, onClose }) {
                   return (
                   <article
                     key={item.id}
-                    className="overflow-hidden rounded-lg border border-white/10 bg-white/[0.04] text-left transition-colors hover:border-white/20 hover:bg-white/[0.06]"
+                    className="overflow-hidden rounded-lg border border-line bg-surface text-left transition-colors hover:border-line-strong hover:bg-hover"
                   >
-                    <div className="aspect-[4/3] bg-black/30">
+                    <div className="aspect-[4/3] bg-canvas">
                       <GalleryImage
                         src={item.imageUrl}
                         alt={item.alt}
@@ -352,22 +352,22 @@ export default function ExtensionGalleryModal({ gallery, onClose }) {
                     <div className="p-4">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <h3 className="font-semibold text-white">{item.name}</h3>
+                          <h3 className="font-semibold text-fg">{item.name}</h3>
                           {(item.position || item.era) && (
-                            <p className="mt-0.5 text-xs uppercase tracking-wider text-white/35">
+                            <p className="mt-0.5 text-xs uppercase tracking-wider text-fg-subtle">
                               {[item.position, item.era].filter(Boolean).join(' - ')}
                             </p>
                           )}
                         </div>
                       </div>
                       {item.description && (
-                        <p className="text-sm text-white/55 mt-1">{item.description}</p>
+                        <p className="text-sm text-fg-muted mt-1">{item.description}</p>
                       )}
                       <div className="mt-3 flex flex-wrap items-center gap-2">
                         <button
                           type="button"
                           onClick={() => setSelectedId(item.id)}
-                          className="inline-flex items-center gap-2 rounded-md bg-white/10 px-3 py-1.5 text-xs font-medium text-white/80 hover:bg-white/15 hover:text-white transition-colors"
+                          className="inline-flex items-center gap-2 rounded-md bg-surface-3 px-3 py-1.5 text-xs font-medium text-fg hover:bg-pressed hover:text-fg transition-colors"
                         >
                           <BarChart3 className="h-3.5 w-3.5" />
                           Voir les performances
@@ -376,7 +376,7 @@ export default function ExtensionGalleryModal({ gallery, onClose }) {
                           <button
                             type="button"
                             onClick={() => openLink(item.sourceUrl)}
-                            className="inline-flex items-center gap-2 text-xs text-red-200 hover:text-white transition-colors"
+                            className="inline-flex items-center gap-2 text-xs text-danger hover:text-fg transition-colors"
                           >
                             <ExternalLink className="w-3.5 h-3.5" />
                             {item.sourceLabel}
