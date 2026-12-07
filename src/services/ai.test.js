@@ -56,10 +56,10 @@ describe('local AI service', () => {
 
   it('reports the model as configured only when it and the runtime are installed', async () => {
     await refreshLocalAiStatus();
-    expect(isAiConfigured({ modelId: 'qwen2.5-1.5b-instruct' })).toBe(true);
-    expect(isAiConfigured({ modelId: 'qwen2.5-0.5b-instruct' })).toBe(false);
+    expect(isAiConfigured({ localAi: { modelId: 'qwen2.5-1.5b-instruct' } })).toBe(true);
+    expect(isAiConfigured({ localAi: { modelId: 'qwen2.5-0.5b-instruct' } })).toBe(false);
     // The Vulkan runtime is a separate download.
-    expect(isAiConfigured({ modelId: 'qwen2.5-1.5b-instruct', gpu: true })).toBe(false);
+    expect(isAiConfigured({ localAi: { modelId: 'qwen2.5-1.5b-instruct', gpu: true } })).toBe(false);
   });
 
   it('streams a completion from the local llama-server with its API key', async () => {
@@ -79,7 +79,7 @@ describe('local AI service', () => {
 
     const result = await chatCompletion({
       messages: [{ role: 'user', content: 'Salut' }],
-      settings: { modelId: 'qwen2.5-1.5b-instruct', threads: 2 },
+      settings: { localAi: { modelId: 'qwen2.5-1.5b-instruct', threads: 2 } },
       onDelta: (text) => chunks.push(text),
     });
 
@@ -97,6 +97,11 @@ describe('local AI service', () => {
       detail: expect.objectContaining({ usage: expect.objectContaining({ total_tokens: 12 }) }),
     }));
     window.removeEventListener('caltemp:ai-usage', usage);
+  });
+
+  it('treats a chosen ACP agent as configured without any local model', () => {
+    expect(isAiConfigured({ aiProvider: { kind: 'acp', acp: { agentId: 'codex' } } })).toBe(true);
+    expect(isAiConfigured({ aiProvider: { kind: 'acp', acp: { agentId: 'custom', command: '' } } })).toBe(false);
   });
 
   it('falls back to the HTTP plugin when the WebView refuses the loopback request', async () => {
